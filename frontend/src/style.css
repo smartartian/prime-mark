@@ -5033,14 +5033,13 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .library-shell .app-page-header .btn-primary {
-  color: var(--surface);
-  background: var(--fg-1);
-  border: 1px solid var(--fg-1);
+  color: var(--accent-contrast);
+  background: var(--primary);
   border-radius: 8px;
 }
 
 .library-shell .app-page-header .btn-primary:hover {
-  background: #2b2e33;
+  background: var(--primary-hover);
 }
 
 .library-main.app-page-body {
@@ -5992,7 +5991,7 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .safety-modal-actions .btn-danger:hover {
-  background: color-mix(in srgb, var(--error) 88%, #000);
+  background: color-mix(in srgb, var(--error) 88%, var(--fg-1));
 }
 
 .file-tree-children {
@@ -6071,14 +6070,12 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .editor-sidebar-panel .sidebar-empty .btn-primary {
-  border: 1px solid var(--fg-1);
-  border-radius: 8px;
-  color: var(--surface);
-  background: var(--fg-1);
+  color: var(--accent-contrast);
+  background: var(--primary);
 }
 
 .editor-sidebar-panel .sidebar-empty .btn-primary:hover {
-  background: #2b2e33;
+  background: var(--primary-hover);
 }
 
 .editor-sidebar-panel .sidebar-footer {
