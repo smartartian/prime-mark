@@ -206,5 +206,5 @@
 | 设置作为整窗口视图 | 已落 | 设置是应用级视图，不寄生在编辑器壳里：`setWorkspacePanel('settings')` 以 `container: null` 打开 `openSettingsModal`，整窗口铺开，自带 212px 分类导航（搜索钉在导航底部），不再动文件树的折叠/专注模式状态；`×` 或 Esc 退出时 `workspacePanel` 复位为 `files` 并重绘编辑器 |
 | 正文行宽 | 已落 | 默认 `--editor-content-width` 70% → 85%，宽度上限按 `736px` 写死（根字号是 14px，`46rem` 只有 644 会误伤）；实测纸页 736、文字列 608，18px 字号约 33–34 汉字/行 |
 | 暗色主题回归 | 部分复核 | 暗色变体令牌已注入首页核验：`--bg-page/--surface/--fg-2/--hover-bg/--ring-accent/--warning/--error/--success` 均为 paper-dark 暗色值，派生 hover/ring 由暗色 fg-2、accent 自动混合；亮色设置/插件面板已截图核对。残留：侧栏、设置、插件面板、浮层、文件树在暗色下逐屏点开复核（当前会话 DOM 只读通道受限，坐标点击不稳） |
-| 字体子集（霞鹜文楷本地化） | 未开始 | `index.html` 仍 CDN 引入 |
+| 字体子集（霞鹜文楷本地化） | 已落 | `index.html` 去掉 CDN webfont；`style.css` 顶部 `@font-face` 引本地子集 300/400/500（7011 字形，常用汉字无缺），`font-display:swap`；文楷 Mono 子集已在资产目录但代码字体仍走 SF Mono 栈，未接线 |
 
