@@ -23,6 +23,15 @@ import {
   normalizeApplicationIconContentRatio,
 } from '../ui/brand.js';
 import { hostLabel, onEvent } from '../services/platform.js';
+import {
+  applyGlass,
+  clampGlass,
+  DEFAULT_GLASS,
+  GLASS_LIMITS,
+  GLASS_PRESET_ORDER,
+  GLASS_PRESETS,
+  matchGlassPreset,
+} from './glass.js';
 
 const FONT_FAMILIES = [
   { labelKey: 'font.lxgw', value: "'LXGW WenKai', 'PingFang SC', 'Songti SC', serif" },
@@ -134,10 +143,11 @@ const DEFAULT_SETTINGS = {
     codeFont: FONT_FAMILIES[3].value,
     fontSize: 18,
     lineHeight: 1.8,
-    contentWidth: 70,
+    contentWidth: 85,
     logo: DEFAULT_LOGO_ID,
     density: 'comfortable',
     reducedMotion: false,
+    glass: { ...DEFAULT_GLASS },
   },
   editor: {
     defaultMode: 'block',
@@ -239,7 +249,7 @@ function infoHint(description, label = '') {
   if (!text) return '';
   const accessibleLabel = label ? `${t('settings.infoHint')}: ${label}` : t('settings.infoHint');
   return `
-    <button class="settings-info-hint" type="button"
+    <button class="settings-info-hint" type="button" tabindex="-1"
       data-tooltip="${escapeAttribute(text)}"
       aria-label="${escapeAttribute(accessibleLabel)}"
       aria-describedby="settings-info-tooltip">
@@ -624,6 +634,15 @@ export function createSettingsModule({
     }
   }
 
+  // 窗口失焦时去掉模糊、只留底色：一次绑定，避免每次应用主题都叠加监听。
+  let glassFocusBound = false;
+  function bindGlassFocus(html) {
+    if (glassFocusBound || typeof window === 'undefined') return;
+    glassFocusBound = true;
+    window.addEventListener('blur', () => html.setAttribute('data-glass-unfocused', 'true'));
+    window.addEventListener('focus', () => html.removeAttribute('data-glass-unfocused'));
+  }
+
   function applySettings(settings = currentSettings) {
     currentSettings = mergeSettings(settings);
     const appearance = currentSettings.appearance;
@@ -650,6 +669,8 @@ export function createSettingsModule({
     html.style.setProperty('--editor-font-size', `${appearance.fontSize}px`);
     html.style.setProperty('--editor-line-height', String(appearance.lineHeight));
     html.style.setProperty('--editor-content-width', `${appearance.contentWidth}%`);
+    applyGlass(appearance.glass, html);
+    bindGlassFocus(html);
     html.style.fontFamily = appearance.uiFont;
     const systemThemeNote = document.querySelector('[data-theme-system-note]');
     if (systemThemeNote) {
@@ -682,11 +703,15 @@ export function createSettingsModule({
 
   function scheduleSave(statusElement) {
     clearTimeout(saveTimer);
-    if (statusElement) statusElement.textContent = t('common.saving');
+    if (statusElement) {
+      statusElement.textContent = t('common.saving');
+      statusElement.classList.add('is-saving');
+    }
     saveTimer = setTimeout(async () => {
       await saveSettings(currentSettings);
       applySettings(currentSettings);
-      if (statusElement) statusElement.textContent = t('common.saved');
+      // 设置是即时保存的，闲时没必要常驻一个「已保存」；只在写入这段闪现
+      if (statusElement) statusElement.classList.remove('is-saving');
     }, 180);
   }
 
@@ -931,12 +956,12 @@ export function createSettingsModule({
           <div>
             <span class="settings-section-title">
               ${t('settings.theme.workbench.title')}
-              ${infoHint(t('settings.theme.workbench.desc'), t('settings.theme.workbench.title'))}
             </span>
           </div>
           <div class="theme-mode-control">
             <span>${t('settings.theme.mode.title')}</span>
-            <div class="settings-segmented" role="group" aria-label="${escapeAttribute(t('settings.theme.mode.title'))}">
+            <div class="settings-segmented" role="group" data-setting-path="appearance.themeMode" data-setting-type="segmented"
+              aria-label="${escapeAttribute(t('settings.theme.mode.title'))}">
               ${renderThemeModeButtons(settings)}
             </div>
           </div>
@@ -1012,13 +1037,13 @@ export function createSettingsModule({
         const current = settings.shortcuts[shortcutKey] || definition.default;
         const label = t(`shortcut.${shortcutKey}.label`);
         const description = t(`shortcut.${shortcutKey}.desc`);
+        const changed = displayShortcut(current) !== displayShortcut(definition.default);
         return settingRow({
           label,
-          description: t('settings.shortcuts.default', { shortcut: displayShortcut(definition.default) }),
           control: `
             <div class="settings-shortcut-control">
               <button class="settings-keycap" type="button" data-shortcut="${shortcutKey}">${escapeAttribute(displayShortcut(current))}</button>
-              <button class="settings-shortcut-reset" type="button" data-reset-shortcut="${shortcutKey}">${t('settings.shortcuts.reset')}</button>
+              <button class="settings-shortcut-reset" type="button" data-reset-shortcut="${shortcutKey}" ${changed ? '' : 'hidden'}>${t('settings.shortcuts.reset')}</button>
             </div>
           `,
           search: `${shortcutKey} ${label} ${description}`,
@@ -1042,7 +1067,7 @@ export function createSettingsModule({
         ${settingsPageHeader(
           'APPEARANCE',
           t('settings.appearance.title'),
-          t('settings.appearance.desc'),
+          '',
         )}
         ${sectionHtml(t('settings.brand.title'), t('settings.brand.desc'), `
           <div class="settings-row settings-logo-row" data-search="logo icon dock 图标 应用">
@@ -1050,7 +1075,7 @@ export function createSettingsModule({
           </div>
         `)}
         ${renderThemeWorkbench(settings)}
-        ${sectionHtml(t('settings.typography.title'), t('settings.typography.desc'), `
+        ${sectionHtml(t('settings.typography.title'), '', `
         ${settingRow({
           label: t('settings.typography.editorFont'),
           description: t('settings.typography.editorFontDesc'),
@@ -1075,8 +1100,66 @@ export function createSettingsModule({
           label: t('settings.typography.contentWidth'),
           control: rangeControl('appearance.contentWidth', settings.appearance.contentWidth, 40, 100, 1, '%'),
         })}
+        ${settingRow({
+          label: t('settings.typography.density'),
+          control: `
+            <div class="settings-segmented" role="group" data-setting-path="appearance.density" data-setting-type="segmented"
+              aria-label="${escapeAttribute(t('settings.typography.density'))}">
+              ${['comfortable', 'compact'].map(key => `
+                <button class="settings-segmented-option ${(settings.appearance.density || 'comfortable') === key ? 'active' : ''}"
+                  type="button" data-density-option="${key}">
+                  ${t(`settings.density.${key}`)}
+                </button>
+              `).join('')}
+            </div>
+          `,
+          search: 'density 密度 紧凑 舒适',
+        })}
         `)}
-        ${sectionHtml(t('settings.editor.title'), t('settings.editor.desc'), `
+        ${sectionHtml(t('settings.glass.title'), t('settings.glass.desc'), (() => {
+          const glass = clampGlass(settings.appearance.glass);
+          const activePreset = matchGlassPreset(glass);
+          return `
+        ${settingRow({
+          label: t('settings.glass.enabled'),
+          control: toggleControl('appearance.glass.enabled', glass.enabled),
+          search: 'glass 玻璃 材质 透明',
+        })}
+        ${settingRow({
+          label: t('settings.glass.preset'),
+          control: `
+            <div class="settings-segmented" role="group" aria-label="${escapeAttribute(t('settings.glass.preset'))}">
+              ${GLASS_PRESET_ORDER.map(key => `
+                <button class="settings-segmented-option ${activePreset === key ? 'active' : ''}"
+                  type="button" data-glass-preset="${key}">
+                  ${t(`settings.glass.preset.${key}`)}
+                </button>
+              `).join('')}
+            </div>
+          `,
+          search: 'preset 预设',
+        })}
+        ${settingRow({
+          label: t('settings.glass.blur'),
+          control: rangeControl('appearance.glass.blur', glass.blur, GLASS_LIMITS.blur.min, GLASS_LIMITS.blur.max, 1, ' px'),
+          description: t('settings.glass.blurDesc'),
+        })}
+        ${settingRow({
+          label: t('settings.glass.tint'),
+          control: rangeControl('appearance.glass.tint', glass.tint, GLASS_LIMITS.tint.min, GLASS_LIMITS.tint.max, 1, ' %'),
+          description: t('settings.glass.tintDesc'),
+        })}
+        ${settingRow({
+          label: t('settings.glass.saturate'),
+          control: rangeControl('appearance.glass.saturate', glass.saturate, GLASS_LIMITS.saturate.min, GLASS_LIMITS.saturate.max, 1, ' %'),
+        })}
+        ${settingRow({
+          label: t('settings.glass.noise'),
+          control: rangeControl('appearance.glass.noise', glass.noise, GLASS_LIMITS.noise.min, GLASS_LIMITS.noise.max, 0.5, ' %'),
+        })}
+          `;
+        })())}
+        ${sectionHtml(t('settings.editor.title'), '', `
         ${settingRow({
           label: t('settings.editor.autosave'),
           description: t('settings.editor.autosaveDesc'),
@@ -1095,31 +1178,31 @@ export function createSettingsModule({
     }
 
     return `
-      ${settingsPageHeader('SYSTEM', t('settings.system.title'), t('settings.system.desc'))}
+      ${settingsPageHeader('SYSTEM', t('settings.system.title'), '')}
       ${sectionHtml(t('settings.language.title'), t('settings.language.desc'), `
         ${settingRow({
           label: t('settings.language.label'),
-          description: t('settings.language.controlDesc'),
           control: selectControl('language', settings.language, getLanguageOptions()),
         })}
       `)}
-      ${sectionHtml(t('settings.localFiles.title'), t('settings.localFiles.desc'), `
+      ${sectionHtml(t('settings.localFiles.title'), '', `
         ${settingRow({
           label: t('settings.localFiles.imageDir'),
           description: t('settings.localFiles.imageDirDesc'),
           control: textControl('files.imageDir', settings.files.imageDir, 'assets'),
         })}
       `)}
-      ${sectionHtml(t('settings.update.title'), t('settings.update.desc'), `
-        ${settingRow({ label: t('settings.update.version'), description: appVersion, control: '' })}
+      ${sectionHtml(t('settings.update.title'), '', `
+        ${settingRow({
+          label: t('settings.update.version'),
+          control: `<span class="settings-value">${escapeAttribute(appVersion)}</span>`,
+        })}
         ${settingRow({
           label: t('settings.update.label'),
-          description: t('settings.update.current', { version: appVersion }),
           control: `<button class="btn-primary" id="btn-check-update" data-action="check-update" type="button">${t('settings.update.check')}</button>`,
         })}
         ${settingRow({
           label: t('settings.update.github'),
-          description: t('settings.update.repo'),
           control: `<a class="settings-link" href="https://github.com/${appRepo}" target="_blank" rel="noreferrer">https://github.com/${appRepo}</a>`,
         })}
       `)}
@@ -1140,6 +1223,30 @@ export function createSettingsModule({
       t,
     });
     await pluginPanel.refresh();
+    // 侧栏内容抽出来，既能挂在设置视图里，也能挂进 App 左侧栏（并进左侧栏时不重复两套导航）
+    const tabButtons = CATEGORIES.map(category => `
+      <button class="settings-nav-item ${category.key === activeCategory ? 'active' : ''}"
+        data-tab="${category.key}" type="button">
+        <span class="settings-tab-icon">
+          <svg data-lucide="${category.icon}" width="16" height="16"></svg>
+        </span>
+        <span class="settings-tab-label">${t(category.labelKey)}</span>
+      </button>
+    `).join('');
+    const sidebarInner = `
+      <nav class="settings-sidebar-nav" aria-label="${escapeAttribute(t('settings.title'))}">
+        ${tabButtons}
+      </nav>
+      <label class="settings-sidebar-search">
+        <svg data-lucide="search" width="14" height="14"></svg>
+        <input type="search" id="settings-search-input" data-settings-search value=""
+          placeholder="${escapeAttribute(t('settings.search.placeholder'))}"
+          aria-label="${escapeAttribute(t('settings.search.placeholder'))}"
+          autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <p class="settings-sidebar-empty" id="settings-sidebar-empty" hidden>${t('settings.search.empty', { query: '' })}</p>
+    `;
+
     app.innerHTML = `
       <div class="view-shell settings-view settings-workspace ${embedded ? 'settings-embedded' : ''}" id="settings-view">
         <header class="settings-titlebar with-traffic-lights">
@@ -1148,37 +1255,18 @@ export function createSettingsModule({
           </button>
           <div class="settings-titlebar-main">
             <div class="settings-breadcrumb">
-              <span>${t('settings.workspace')}</span>
-              <i>/</i>
               <strong>${t('settings.title')}</strong>
             </div>
           </div>
+          <button class="settings-page-reset" id="settings-reset-page" type="button">
+            ${t('settings.reset.page')}
+          </button>
           <span class="settings-save-status" id="settings-save-status">
             <span class="settings-save-dot"></span>${t('common.saved')}
           </span>
         </header>
         <div class="settings-body">
-          <header class="settings-sidebar">
-            <nav class="settings-sidebar-nav" aria-label="${escapeAttribute(t('settings.title'))}">
-              ${CATEGORIES.map(category => `
-                <button class="settings-tab ${category.key === activeCategory ? 'active' : ''}"
-                  data-tab="${category.key}" type="button">
-                  <span class="settings-tab-icon">
-                    <svg data-lucide="${category.icon}" width="16" height="16"></svg>
-                  </span>
-                  <span class="settings-tab-label">${t(category.labelKey)}</span>
-                </button>
-              `).join('')}
-            </nav>
-            <label class="settings-sidebar-search">
-              <svg data-lucide="search" width="14" height="14"></svg>
-              <input type="search" id="settings-search-input" data-settings-search value=""
-                placeholder="${escapeAttribute(t('settings.search.placeholder'))}"
-                aria-label="${escapeAttribute(t('settings.search.placeholder'))}"
-                autocomplete="off" autocapitalize="off" spellcheck="false">
-            </label>
-            <p class="settings-sidebar-empty" id="settings-sidebar-empty" hidden>${t('settings.search.empty', { query: '' })}</p>
-          </header>
+          <header class="settings-sidebar">${sidebarInner}</header>
           <main class="settings-content" id="settings-content"></main>
         </div>
         <div class="settings-toast-host" id="settings-toast-host" aria-live="polite"></div>
@@ -1280,12 +1368,16 @@ export function createSettingsModule({
       const tooltipRect = infoTooltip.getBoundingClientRect();
       const margin = 12;
       const gap = 8;
-      let left = triggerRect.left + triggerRect.width / 2 - tooltipRect.width / 2;
-      left = Math.max(margin, Math.min(left, window.innerWidth - tooltipRect.width - margin));
-      let top = triggerRect.bottom + gap;
-      if (top + tooltipRect.height > window.innerHeight - margin) {
+      // 图标永远挂在文字末尾，右侧就是空列：优先往右铺开，不压住任何一行文字；
+      // 右边放不下时再退回图标上方，最后才考虑下方。
+      let left = triggerRect.right + gap;
+      let top = triggerRect.top + triggerRect.height / 2 - tooltipRect.height / 2;
+      if (left + tooltipRect.width > window.innerWidth - margin) {
+        left = triggerRect.left + triggerRect.width / 2 - tooltipRect.width / 2;
         top = triggerRect.top - tooltipRect.height - gap;
+        if (top < margin) top = triggerRect.bottom + gap;
       }
+      left = Math.max(margin, Math.min(left, window.innerWidth - tooltipRect.width - margin));
       infoTooltip.style.left = `${Math.round(left)}px`;
       infoTooltip.style.top = `${Math.round(Math.max(margin, top))}px`;
     };
@@ -1383,7 +1475,7 @@ export function createSettingsModule({
       const query = settingsQuery;
       const texts = categorySearchText();
       let firstVisibleTab = null;
-      app.querySelectorAll('.settings-tab').forEach(tab => {
+      document.querySelectorAll('.settings-nav-item').forEach(tab => {
         const match = matchesSettingsQuery(texts[tab.dataset.tab] || '', query);
         tab.hidden = !match;
         if (match && !firstVisibleTab) firstVisibleTab = tab;
@@ -1394,10 +1486,10 @@ export function createSettingsModule({
         if (noCategoryMatch) sidebarEmpty.textContent = t('settings.search.empty', { query });
       }
 
-      const activeTab = app.querySelector(`.settings-tab[data-tab="${activeCategory}"]`);
+      const activeTab = document.querySelector(`.settings-nav-item[data-tab="${activeCategory}"]`);
       if (switchCategory && query && activeTab?.hidden && firstVisibleTab) {
         activeCategory = firstVisibleTab.dataset.tab;
-        app.querySelectorAll('.settings-tab').forEach(item => item.classList.toggle('active', item === firstVisibleTab));
+        document.querySelectorAll('.settings-nav-item').forEach(item => item.classList.toggle('active', item === firstVisibleTab));
         renderActive();
         return;
       }
@@ -1432,6 +1524,104 @@ export function createSettingsModule({
       });
     };
 
+    // ---- 恢复默认：值偏离默认的行才长出「恢复默认」小按钮 ----
+    const readSegmentedValue = node => {
+      const active = node.querySelector('.settings-segmented-option.active');
+      return active?.dataset.themeMode || active?.dataset.densityOption || active?.dataset.glassPreset || '';
+    };
+
+    const readControlValue = node => {
+      const type = node.dataset.settingType;
+      if (type === 'boolean') return node.classList.contains('active');
+      if (type === 'segmented') return readSegmentedValue(node);
+      if (type === 'number') return Number(node.value);
+      return node.value;
+    };
+
+    const cloneDefault = value => (value && typeof value === 'object')
+      ? (typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value)))
+      : value;
+
+    const controlDeviates = node => {
+      const path = node.dataset.settingPath;
+      const fallback = getPath(DEFAULT_SETTINGS, path, undefined);
+      if (fallback === undefined) return false;
+      const current = readControlValue(node);
+      return typeof fallback === 'number'
+        ? Number(current) !== Number(fallback)
+        : String(current) !== String(fallback);
+    };
+
+    // 按钮固定挂在标签列，只在值偏离默认时显示，避免拖滑杆时控件列宽度跳动。
+    const syncShortcutReset = shortcutKey => {
+      const button = app.querySelector(`[data-reset-shortcut="${shortcutKey}"]`);
+      if (!button) return;
+      const fallback = SHORTCUT_DEFINITIONS[shortcutKey]?.default || '';
+      const current = currentSettings.shortcuts[shortcutKey] || fallback;
+      button.hidden = displayShortcut(current) === displayShortcut(fallback);
+    };
+
+    const syncResetAffordances = () => {
+      content.querySelectorAll('.settings-row').forEach(row => {
+        const control = row.querySelector('[data-setting-path]');
+        const info = row.querySelector('.settings-row-info');
+        if (!control || !info) return;
+        const path = control.dataset.settingPath;
+        const fallback = getPath(DEFAULT_SETTINGS, path, undefined);
+        const existing = info.querySelector('[data-reset-path]');
+        if (fallback === undefined) {
+          existing?.remove();
+          row.classList.remove('is-modified');
+          return;
+        }
+        const changed = controlDeviates(control);
+        row.classList.toggle('is-modified', changed);
+        if (existing) {
+          existing.hidden = !changed;
+          return;
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'settings-row-reset';
+        button.dataset.resetPath = path;
+        button.textContent = t('settings.reset.row');
+        button.hidden = !changed;
+        info.appendChild(button);
+      });
+      // 整页按钮同样克制：本页没有任何偏离默认的项就不出现
+      const pageReset = app.querySelector('#settings-reset-page');
+      if (pageReset) {
+        pageReset.hidden = ![...content.querySelectorAll('[data-setting-path]')].some(controlDeviates);
+      }
+    };
+
+    // 写回默认值后整体重绘会把滚动位置清掉，所以重绘前后搬一次 scrollTop；
+    // 单项重置顺手把那一行闪一下，让人知道改的是哪一条。
+    const resetSettingPaths = (paths, { flashPath = '', toast = false } = {}) => {
+      const scrollTop = content.scrollTop;
+      let changed = false;
+      paths.forEach(path => {
+        const fallback = getPath(DEFAULT_SETTINGS, path, undefined);
+        if (fallback === undefined) return;
+        setPath(currentSettings, path, cloneDefault(fallback));
+        changed = true;
+      });
+      if (!changed) return;
+      applySettings(currentSettings);
+      scheduleSave(status);
+      renderActive();
+      content.scrollTop = scrollTop;
+      if (flashPath) {
+        const row = [...content.querySelectorAll('.settings-row')]
+          .find(item => item.querySelector(`[data-setting-path="${flashPath}"]`));
+        if (row) {
+          row.classList.add('is-flash');
+          setTimeout(() => row.classList.remove('is-flash'), 1200);
+        }
+      }
+      if (toast) showToast(t('settings.reset.done'));
+    };
+
     // 选择器缩略图直接显示将要应用的应用图标，尺寸和打包图标一致。
     const hydrateLogoThumbnails = () => {
       content.querySelectorAll('img[data-logo-thumbnail]').forEach(image => {
@@ -1448,10 +1638,11 @@ export function createSettingsModule({
       hideInfoHint();
       const breadcrumb = app.querySelector('.settings-breadcrumb');
       if (breadcrumb) {
-        breadcrumb.querySelector('span').textContent = t('settings.workspace');
+        const parent = breadcrumb.querySelector('span');
+        if (parent) parent.textContent = t('settings.workspace');
         breadcrumb.querySelector('strong').textContent = t('settings.title');
       }
-      app.querySelectorAll('.settings-tab').forEach(tab => {
+      document.querySelectorAll('.settings-nav-item').forEach(tab => {
         const category = CATEGORIES.find(item => item.key === tab.dataset.tab);
         if (!category) return;
         tab.title = t(category.descriptionKey);
@@ -1474,6 +1665,7 @@ export function createSettingsModule({
       lucideIcons();
       hydrateLogoThumbnails();
       applySettingsFilter({ switchCategory: false });
+      syncResetAffordances();
       if (focusPluginSearch) {
         const searchInput = content.querySelector('[data-plugin-search]');
         searchInput?.focus();
@@ -1488,6 +1680,19 @@ export function createSettingsModule({
     };
     searchInput?.addEventListener('input', syncSettingsQuery, { signal: eventController.signal });
     searchInput?.addEventListener('search', syncSettingsQuery, { signal: eventController.signal });
+    // 回车跳到第一条命中的设置项并闪一下，省得用户在长页里自己找
+    searchInput?.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const target = [...content.querySelectorAll('.settings-row')]
+        .find(row => !row.hidden && row.offsetParent !== null);
+      if (!target) return;
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      target.classList.remove('is-flash');
+      void target.offsetWidth;
+      target.classList.add('is-flash');
+      setTimeout(() => target.classList.remove('is-flash'), 1200);
+    }, { signal: eventController.signal });
 
     const dispose = () => {
       cancelShortcutCapture?.();
@@ -1505,6 +1710,8 @@ export function createSettingsModule({
         return;
       }
       state.view = 'editor';
+      // 整窗口模式下由调用方把视图状态复位，再重绘编辑器
+      onClose?.();
       renderEditor();
     };
     const escHandler = event => {
@@ -1525,10 +1732,24 @@ export function createSettingsModule({
     app.querySelector('#settings-close')?.addEventListener('click', close);
 
     app.addEventListener('click', async event => {
-      const tab = event.target.closest('.settings-tab');
+      // 单项恢复默认：只把这一条写回去，其余不动
+      const rowReset = event.target.closest('[data-reset-path]');
+      if (rowReset) {
+        resetSettingPaths([rowReset.dataset.resetPath], { flashPath: rowReset.dataset.resetPath });
+        return;
+      }
+
+      // 整页恢复默认：把当前页所有带路径的控件写回默认值
+      if (event.target.closest('#settings-reset-page')) {
+        const paths = [...content.querySelectorAll('[data-setting-path]')].map(node => node.dataset.settingPath);
+        resetSettingPaths(paths, { toast: true });
+        return;
+      }
+
+      const tab = event.target.closest('.settings-nav-item');
       if (tab) {
         activeCategory = tab.dataset.tab;
-        app.querySelectorAll('.settings-tab').forEach(item => item.classList.toggle('active', item === tab));
+        document.querySelectorAll('.settings-nav-item').forEach(item => item.classList.toggle('active', item === tab));
         renderActive();
         return;
       }
@@ -1549,6 +1770,15 @@ export function createSettingsModule({
         themeVariantTarget = themeMode.dataset.themeMode === 'system'
           ? resolveThemeSelection(themeRegistry, currentSettings.appearance).variant
           : themeMode.dataset.themeMode;
+        applySettings(currentSettings);
+        scheduleSave(status);
+        renderActive();
+        return;
+      }
+
+      const densityOption = event.target.closest('[data-density-option]');
+      if (densityOption) {
+        currentSettings.appearance.density = densityOption.dataset.densityOption === 'compact' ? 'compact' : 'comfortable';
         applySettings(currentSettings);
         scheduleSave(status);
         renderActive();
@@ -1650,6 +1880,19 @@ export function createSettingsModule({
         return;
       }
 
+      const glassPreset = event.target.closest('[data-glass-preset]');
+      if (glassPreset) {
+        const key = glassPreset.dataset.glassPreset;
+        currentSettings.appearance.glass = clampGlass({
+          ...currentSettings.appearance.glass,
+          ...GLASS_PRESETS[key],
+        });
+        applySettings(currentSettings);
+        scheduleSave(status);
+        renderActive();
+        return;
+      }
+
       const toggle = event.target.closest('.settings-toggle');
       if (toggle) {
         const path = toggle.dataset.settingPath;
@@ -1670,6 +1913,7 @@ export function createSettingsModule({
         currentSettings.shortcuts[shortcutKey] = defaultValue;
         const control = app.querySelector(`[data-shortcut="${shortcutKey}"]`);
         if (control) control.textContent = displayShortcut(defaultValue);
+        syncShortcutReset(shortcutKey);
         scheduleSave(status);
         return;
       }
@@ -1693,6 +1937,7 @@ export function createSettingsModule({
           const value = formatShortcut(keyEvent);
           currentSettings.shortcuts[shortcut.dataset.shortcut] = value;
           shortcut.textContent = displayShortcut(value);
+          syncShortcutReset(shortcut.dataset.shortcut);
           scheduleSave(status);
           document.removeEventListener('keydown', capture, true);
           cancelShortcutCapture = null;
@@ -1900,6 +2145,10 @@ export function createSettingsModule({
       if (output) {
         const suffix = path === 'appearance.contentWidth'
           ? '%'
+          : path === 'appearance.glass.blur'
+            ? ' px'
+            : path.startsWith('appearance.glass.')
+              ? ' %'
           : path.includes('Delay') || path.includes('Interval')
             ? 'ms'
             : path.includes('Retention')
@@ -1909,6 +2158,7 @@ export function createSettingsModule({
       }
       applySettings(currentSettings);
       scheduleSave(status);
+      syncResetAffordances();
     }, { signal: eventController.signal });
 
     return {

@@ -81,6 +81,18 @@ pub fn run() {
                 _ => {}
             });
 
+            // α 真玻璃：把窗口底色换成系统材质，前端只负责在外壳条上放内容。
+            #[cfg(target_os = "macos")]
+            if let Some(window) = app.get_webview_window("main") {
+                use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState};
+                let _ = apply_vibrancy(
+                    &window,
+                    NSVisualEffectMaterial::UnderWindowBackground,
+                    Some(NSVisualEffectState::Active),
+                    Some(12.0),
+                );
+            }
+
             // 打开窗口时沿用上次记住的尺寸；没有记录就用手册里的默认值。
             if let Some(window) = app.get_webview_window("main") {
                 let stored = app

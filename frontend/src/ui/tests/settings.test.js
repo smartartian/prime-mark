@@ -27,7 +27,7 @@ test('settings: merge keeps defaults while applying nested overrides', () => {
   assert.equal(merged.language, 'system');
   assert.equal(merged.appearance.themeMode, 'system');
   assert.equal(merged.appearance.themeId, 'paper-light');
-  assert.equal(merged.appearance.contentWidth, 70);
+  assert.equal(merged.appearance.contentWidth, DEFAULT_SETTINGS.appearance.contentWidth);
   assert.equal(merged.appearance.logo, 'blue-on-white');
   assert.equal(merged.appearance.lightThemeId, 'paper-light');
   assert.equal(merged.appearance.darkThemeId, 'paper-dark');

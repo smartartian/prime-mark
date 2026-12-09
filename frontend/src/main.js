@@ -3646,11 +3646,10 @@ function setWorkspacePanel(panel) {
   workspaceHost.innerHTML = '';
 
   if (panel === 'settings') {
+    // 设置是应用级视图：整窗口铺开，左栏就是设置导航，不跟文件树共用一根栏
     void openSettingsModal({
-      container: workspaceHost,
       onClose: () => {
-        setWorkspacePanel('files');
-        renderEditor();
+        workspacePanel = 'files';
       },
     }).then(handle => {
       if (workspacePanel === 'settings') {
