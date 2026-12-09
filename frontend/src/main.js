@@ -78,6 +78,9 @@ import { renderSearchResultsHtml, renderSearchSummary } from './ui/search-view.j
 import { findTextMatches, isValidRegex, replaceAllText, replacementText, replaceTextRange } from './ui/editor/find-replace';
 import { renderIcons as lucideIcons } from './ui/icons';
 import { createSplitter } from './ui/splitter';
+import { createDialog } from './ui/overlays/dialog.js';
+import { createPopover } from './ui/overlays/popover.js';
+import { createPaletteShell } from './ui/overlays/palette.js';
 import {
   buildOutlineTree,
   headingsFromDocument,
@@ -3574,6 +3577,7 @@ let currentSidebarView = 'filetree';
 let workspacePanel = 'files';
 let disposeWorkspacePanel = null;
 let editorDocumentEventsBound = false;
+let overlayPopovers = [];
 
 function toggleSidebarPanel() {
   state.sidebarCollapsed = !state.sidebarCollapsed;
@@ -4417,6 +4421,7 @@ function installViewModeRuntime() {
    ============================================================ */
 
 let paletteState = null;
+let paletteDialog = null;
 
 function formatShortcutLabel(raw) {
   if (!raw) return '';
@@ -4511,7 +4516,8 @@ function paletteCommands() {
 }
 
 function closeCommandPalette() {
-  qs('#command-palette')?.remove();
+  paletteDialog?.close();
+  paletteDialog = null;
   paletteState = null;
 }
 
@@ -4561,24 +4567,23 @@ function runPaletteItem(item) {
 }
 
 function openCommandPalette() {
-  if (qs('#command-palette')) {
+  if (paletteDialog) {
     qs('#command-palette-input')?.focus();
     return;
   }
   const commands = paletteCommands();
   paletteState = { commands, filtered: filterCommands(commands, ''), index: 0, query: '' };
 
-  const overlay = document.createElement('div');
-  overlay.id = 'command-palette';
-  overlay.className = 'command-palette';
-  overlay.innerHTML = `
-    <div class="command-palette-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('palette.title'))}">
+  paletteDialog = createPaletteShell({
+    id: 'command-palette',
+    label: t('palette.title'),
+    content: `
       <input class="command-palette-input" id="command-palette-input" type="text"
              placeholder="${escapeHtml(t('palette.placeholder'))}" autocomplete="off" spellcheck="false">
       <ul class="command-palette-list" id="command-palette-list" role="listbox"></ul>
-      <footer class="command-palette-footer">${escapeHtml(t('palette.footer'))}</footer>
-    </div>`;
-  document.body.appendChild(overlay);
+      <footer class="command-palette-footer">${escapeHtml(t('palette.footer'))}</footer>`,
+  });
+  const overlay = paletteDialog.root;
   renderCommandPalette();
 
   const input = qs('#command-palette-input');
@@ -4613,11 +4618,6 @@ function openCommandPalette() {
 
   overlay.addEventListener('keydown', event => {
     if (!paletteState) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeCommandPalette();
-      return;
-    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const total = paletteState.filtered.length;
@@ -4640,6 +4640,7 @@ function openCommandPalette() {
 // ============================================================
 
 let historyPanel = null;
+let historyDialog = null;
 
 function historyDocKey(doc = state.currentDoc) {
   return doc?.path || '';
@@ -4657,7 +4658,8 @@ async function rememberHistorySnapshot(markdown) {
 }
 
 function closeHistoryPanel() {
-  qs('#history-panel')?.remove();
+  historyDialog?.close();
+  historyDialog = null;
   historyPanel = null;
 }
 
@@ -4715,11 +4717,11 @@ async function openHistoryPanel() {
   if (qs('#history-panel')) return;
 
   historyPanel = { docKey, entries: [], selectedId: '', preview: null, confirmClear: false, loading: true };
-  const overlay = document.createElement('div');
-  overlay.id = 'history-panel';
-  overlay.className = 'history-panel';
-  overlay.innerHTML = `
-    <div class="history-dialog" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('history.title'))}">
+  historyDialog = createDialog({
+    rootClass: 'history-panel',
+    panelClass: 'history-dialog',
+    label: t('history.title'),
+    content: `
       <header class="history-header">
         <div>
           <h2 class="history-title">${escapeHtml(t('history.title'))}</h2>
@@ -4741,14 +4743,10 @@ async function openHistoryPanel() {
         <span class="history-footer-spacer"></span>
         <button class="btn-secondary" type="button" id="history-close-foot">${escapeHtml(t('history.close'))}</button>
         <button class="btn-primary" type="button" id="history-restore" disabled>${escapeHtml(t('history.restore'))}</button>
-      </footer>
-    </div>`;
-  document.body.appendChild(overlay);
+      </footer>`,
+  });
   renderHistoryPanel();
 
-  overlay.addEventListener('click', event => {
-    if (event.target === overlay) closeHistoryPanel();
-  });
   qs('#history-close')?.addEventListener('click', closeHistoryPanel);
   qs('#history-close-foot')?.addEventListener('click', closeHistoryPanel);
   qs('#history-restore')?.addEventListener('click', () => { void restoreHistorySnapshot(); });
@@ -4763,13 +4761,6 @@ async function openHistoryPanel() {
     const item = event.target.closest('[data-history-id]');
     if (item) void selectHistorySnapshot(item.dataset.historyId);
   });
-  overlay.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeHistoryPanel();
-    }
-  });
-  qs('#history-close')?.focus();
 
   try {
     historyPanel.entries = await historyStore.list(docKey);
@@ -4856,74 +4847,68 @@ function hookEditorEvents() {
   // 面板开关（折叠/展开文件树侧栏）
   qs('#btn-toggle-panel')?.addEventListener('click', toggleSidebarPanel);
 
-  // 导出按钮（编辑器右下角状态栏内的按钮组）
-  const exportControls = [
-    { trigger: qs('#btn-export'), menu: qs('#export-dropdown') },
-  ];
-  const hideExportMenus = () => {
-    exportControls.forEach(control => control.menu?.classList.add('hidden'));
-  };
-  exportControls.forEach(control => {
-    control.trigger?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const shouldOpen = control.menu?.classList.contains('hidden');
-      hideExportMenus();
-      if (shouldOpen) control.menu?.classList.remove('hidden');
-    });
-    control.menu?.addEventListener('click', (e) => {
-      const item = e.target.closest('.export-item');
-      if (!item) return;
-      const format = item.dataset.format;
-      hideExportMenus();
-      void handleExportWithPlugins(format);
-      lucideIcons();
-    });
-  });
+  // 锚定浮层：导出下拉 / 视图模式下拉 / 字数统计面板，统一走 Popover 原语。
+  overlayPopovers.forEach(p => p.detach());
+  overlayPopovers = [];
 
-  // 写作视图开关：专注 / 打字机 / 只读
   const viewTrigger = qs('#btn-view-mode');
   const viewMenu = qs('#view-mode-dropdown');
+  const statsTrigger = qs('#btn-word-stats');
+
+  const exportPopover = createPopover({ trigger: '#btn-export', menu: '#export-dropdown' });
+  const viewPopover = createPopover({ trigger: viewTrigger, menu: viewMenu });
+  const statsPopover = createPopover({
+    trigger: statsTrigger,
+    menu: '#word-stats-panel',
+    onClose: () => statsTrigger?.classList.remove('is-active'),
+  });
+  overlayPopovers.push(exportPopover, viewPopover, statsPopover);
+
+  const closeSiblingPopovers = (except) => {
+    for (const popover of overlayPopovers) {
+      if (popover !== except) popover.close({ returnFocus: false });
+    }
+  };
+
+  qs('#btn-export')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeSiblingPopovers(exportPopover);
+    exportPopover.toggle();
+  });
+  qs('#export-dropdown')?.addEventListener('click', (e) => {
+    const item = e.target.closest('.export-item');
+    if (!item) return;
+    const format = item.dataset.format;
+    exportPopover.close();
+    void handleExportWithPlugins(format);
+    lucideIcons();
+  });
+
   viewTrigger?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const shouldOpen = viewMenu?.classList.contains('hidden');
-    hideExportMenus();
-    viewMenu?.classList.toggle('hidden', !shouldOpen);
-    if (shouldOpen) syncViewModeMenu();
+    closeSiblingPopovers(viewPopover);
+    viewPopover.toggle();
+    if (viewPopover.isOpen()) syncViewModeMenu();
   });
   viewMenu?.addEventListener('click', (e) => {
     const item = e.target.closest('[data-view-mode]');
     if (!item) return;
     e.stopPropagation();
     toggleViewMode(item.dataset.viewMode);
-    viewMenu.classList.add('hidden');
+    viewPopover.close();
   });
 
-  // 状态栏字数统计（点击按钮展开/收起统计面板）
-  const statsTrigger = qs('#btn-word-stats');
-  const statsPanel = qs('#word-stats-panel');
   statsTrigger?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const shouldOpen = statsPanel?.classList.contains('hidden');
-    if (shouldOpen) updateWordCount();
-    statsPanel?.classList.toggle('hidden', !shouldOpen);
-    statsTrigger.classList.toggle('is-active', Boolean(shouldOpen));
-    statsTrigger.setAttribute('aria-expanded', String(Boolean(shouldOpen)));
+    const wasOpen = statsPopover.isOpen();
+    if (!wasOpen) updateWordCount();
+    closeSiblingPopovers(statsPopover);
+    statsPopover.toggle();
+    statsTrigger.classList.toggle('is-active', !wasOpen);
   });
 
-  // 点击其他区域关闭导出下拉
   if (!editorDocumentEventsBound) {
     editorDocumentEventsBound = true;
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.export-wrapper')) {
-        document.querySelectorAll('.export-dropdown').forEach(menu => menu.classList.add('hidden'));
-      }
-      if (!e.target.closest('.word-stats-wrapper')) {
-        qs('#word-stats-panel')?.classList.add('hidden');
-        const trigger = qs('#btn-word-stats');
-        trigger?.classList.remove('is-active');
-        trigger?.setAttribute('aria-expanded', 'false');
-      }
-    });
     document.addEventListener('selectionchange', debounce(captureBlockSelection, 80));
   }
 

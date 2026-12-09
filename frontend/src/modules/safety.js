@@ -1,3 +1,5 @@
+import { createDialog } from '../ui/overlays/dialog.js';
+
 export function createSafetyModule({
   state,
   storage,
@@ -7,19 +9,21 @@ export function createSafetyModule({
   onContentRestored,
   t = key => key,
 }) {
-  let modalElement = null;
+  let modal = null;
 
   function closeModal() {
-    modalElement?.remove();
-    modalElement = null;
+    modal?.close();
+    modal = null;
   }
 
   function createModal({ title, description, body, actions, onDismiss = null }) {
     closeModal();
-    modalElement = document.createElement('div');
-    modalElement.className = 'safety-modal-backdrop';
-    modalElement.innerHTML = `
-      <section class="safety-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+    const dialog = createDialog({
+      rootClass: 'safety-modal-backdrop',
+      panelClass: 'safety-modal',
+      label: title,
+      onDismiss,
+      content: `
         <header class="safety-modal-header">
           <div>
             <h2>${escapeHtml(title)}</h2>
@@ -31,10 +35,10 @@ export function createSafetyModule({
         </header>
         <div class="safety-modal-body">${body}</div>
         <footer class="safety-modal-actions"></footer>
-      </section>
-    `;
-    document.body.appendChild(modalElement);
-    const footer = modalElement.querySelector('.safety-modal-actions');
+      `,
+    });
+    modal = dialog;
+    const footer = dialog.panel.querySelector('.safety-modal-actions');
     for (const action of actions) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -55,15 +59,8 @@ export function createSafetyModule({
       });
       footer.appendChild(button);
     }
-    // 关闭按钮 / 点遮罩 = 放弃本次选择，需要通知调用方（例如"关闭时保存"提示按取消处理）。
-    const dismiss = () => {
-      closeModal();
-      onDismiss?.();
-    };
-    modalElement.querySelector('.safety-modal-close')?.addEventListener('click', dismiss);
-    modalElement.addEventListener('click', event => {
-      if (event.target === modalElement) dismiss();
-    });
+    // 关闭按钮 = 放弃本次选择，通知调用方（例如"关闭时保存"提示按取消处理）；遮罩/Esc 由原语接管。
+    dialog.panel.querySelector('.safety-modal-close')?.addEventListener('click', dialog.dismiss);
     lucideIcons();
   }
 

@@ -1,3 +1,6 @@
+import { createDialog } from '../ui/overlays/dialog.js';
+import { createPopover } from '../ui/overlays/popover.js';
+
 export function createFileTreeModule({
   state,
   storage,
@@ -11,18 +14,21 @@ export function createFileTreeModule({
   showAlert = async message => { console.error(message); },
   t = key => key,
 }) {
-  let dialogElement = null;
+  let dialogRef = null;
   let resolveDialog = null;
   let contextMenuElement = null;
+  let contextMenuPopover = null;
 
   function closeContextMenu() {
+    contextMenuPopover?.detach();
+    contextMenuPopover = null;
     contextMenuElement?.remove();
     contextMenuElement = null;
   }
 
   function closeDialog(result = null) {
-    dialogElement?.remove();
-    dialogElement = null;
+    dialogRef?.close();
+    dialogRef = null;
     const resolve = resolveDialog;
     resolveDialog = null;
     resolve?.(result);
@@ -40,10 +46,13 @@ export function createFileTreeModule({
     closeDialog();
     return new Promise(resolve => {
       resolveDialog = resolve;
-      dialogElement = document.createElement('div');
-      dialogElement.className = 'safety-modal-backdrop file-tree-dialog-backdrop';
-      dialogElement.innerHTML = `
-        <section class="safety-modal file-tree-dialog ${danger ? 'is-danger' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+      const dialog = createDialog({
+        rootClass: 'safety-modal-backdrop file-tree-dialog-backdrop',
+        panelClass: `safety-modal file-tree-dialog${danger ? ' is-danger' : ''}`,
+        label: title,
+        focusSelector: '.file-tree-dialog-input',
+        onDismiss: () => closeDialog({ confirmed: false }),
+        content: `
           <header class="safety-modal-header">
             <div>
               <h2>${escapeHtml(title)}</h2>
@@ -70,13 +79,13 @@ export function createFileTreeModule({
             <button class="btn-secondary" type="button" data-dialog-cancel>${t('fileTree.cancel')}</button>
             <button class="${danger ? 'btn-danger' : 'btn-primary'}" type="button" data-dialog-confirm>${escapeHtml(confirmLabel)}</button>
           </footer>
-        </section>
-      `;
-      document.body.appendChild(dialogElement);
+        `,
+      });
+      dialogRef = dialog;
       lucideIcons();
 
-      const input = dialogElement.querySelector('.file-tree-dialog-input');
-      const confirmButton = dialogElement.querySelector('[data-dialog-confirm]');
+      const input = dialog.panel.querySelector('.file-tree-dialog-input');
+      const confirmButton = dialog.panel.querySelector('[data-dialog-confirm]');
       const submit = () => {
         const nextValue = input?.value.trim() || '';
         if (!withInput) {
@@ -93,7 +102,7 @@ export function createFileTreeModule({
         confirmButton.disabled = withInput && !input?.value.trim();
       };
 
-      dialogElement.querySelectorAll('[data-dialog-cancel]').forEach(button => {
+      dialog.panel.querySelectorAll('[data-dialog-cancel]').forEach(button => {
         button.addEventListener('click', () => closeDialog({ confirmed: false }));
       });
       confirmButton.addEventListener('click', submit);
@@ -103,16 +112,8 @@ export function createFileTreeModule({
           event.preventDefault();
           submit();
         }
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          closeDialog({ confirmed: false });
-        }
-      });
-      dialogElement.addEventListener('click', event => {
-        if (event.target === dialogElement) closeDialog({ confirmed: false });
       });
       updateDisabled();
-      input?.focus();
       input?.select();
     });
   }
@@ -163,6 +164,7 @@ export function createFileTreeModule({
       ].join('');
     document.body.appendChild(contextMenuElement);
     contextMenuElement.addEventListener('click', handleContextMenuClick);
+    contextMenuPopover = createPopover({ trigger: null, menu: contextMenuElement, focusFirst: true });
     lucideIcons();
 
     const margin = 8;
@@ -661,12 +663,9 @@ export function createFileTreeModule({
     });
     if (document.documentElement.dataset.fileTreeContextMenuBound !== 'true') {
       document.documentElement.dataset.fileTreeContextMenuBound = 'true';
-      document.addEventListener('click', closeContextMenu);
+      // 外部点击与 Escape 关闭由 Popover 原语接管；这里只保留滚动 / 缩放时收起。
       document.addEventListener('scroll', closeContextMenu, true);
       window.addEventListener('resize', closeContextMenu);
-      document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeContextMenu();
-      });
     }
 
     const newFileButton = document.querySelector('#sidebar-new-file-btn');

@@ -197,7 +197,7 @@
 | 设置导航选中态 | 已落 | 悬停只提字色（前景 4% 淡底），选中落 前景 10% 混 `--surface` 的底 + 600；暗色下 `--surface-sunken` 与面板底几乎同色，故不用 sunken |
 | 设置页列轴对齐 | 已落 | 主题工作台去卡片外壳（去边框/底色/内边距），内容与「应用图标」「字体与排版」同一组边线：左 262 / 右 982；预览列 216 贴右，卡片列让出 20 间隙 |
 | 硬编码色总量 | 327（预算 520，余量 193） | `npm run audit:theme`；每批替换后跑一次 |
-| 浮层原语 Dialog/Popover/Palette（P1） | 未开始 | — |
+| 浮层原语 Dialog/Popover/Palette（P1） | 已落 | `frontend/src/ui/overlays/`：`dialog.js`（遮罩/Esc/焦点陷阱/滚动锁定/焦点归还）、`popover.js`（外部点击/Esc/aria-expanded/焦点归还）、`palette.js`（命令面板外壳）、`focus.js`（可聚焦枚举与陷阱）。安全确认弹窗、文件树确认框、历史面板走 Dialog；导出/视图模式/字数统计/右键菜单走 Popover；命令面板走 Palette。设置整窗视图与查找替换条按现状保留 |
 | 真玻璃 α（`transparent` + `window-vibrancy`） | 已落 | 窗口 `transparent: true` + `macOSPrivateApi`；`lib.rs` setup 里 `apply_vibrancy(UnderWindowBackground, Active, 12)`；`html/body/#app` 透明，壳层用 `--glass-fill` 半透明露出系统材质；首页与浮层走材质，正文/设置仍是实心纸面（62% 白纱保可读） |
 | 首页空状态居中 | 已落 | `.home-center` 保持 `align-items:center`，hero 与按钮行居中；只删掉压在 logo 下的装饰横线，最近文件块收到 `min(392px,100%)` 使标题左缘与按钮行左缘对齐 |
 | 设置页交互收敛（搜索跳转 / 恢复默认 / ⓘ 出 Tab） | 已落 | 搜索回车跳到首个命中行并淡蓝闪 1.2s；值偏离默认的行在标签后长出 `恢复默认`，顶栏整页 `恢复默认` 仅在有diff时出现，重绘后还原 `scrollTop`；`ⓘ` 加 `tabindex="-1"`，只留指针与读屏语义 |

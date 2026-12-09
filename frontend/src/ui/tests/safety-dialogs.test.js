@@ -13,6 +13,15 @@ class FakeElement {
     this.listeners = new Map();
     this.children = [];
     this.parentNode = null;
+    this.attributes = {};
+  }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null;
   }
 
   get innerHTML() {
@@ -49,10 +58,21 @@ class FakeElement {
     this.listeners.set(type, handlers);
   }
 
+  removeEventListener(type, handler) {
+    const handlers = this.listeners.get(type) || [];
+    this.listeners.set(type, handlers.filter((item) => item !== handler));
+  }
+
   appendChild(child) {
     child.parentNode = this;
     this.children.push(child);
     return child;
+  }
+
+  focus() {}
+
+  getClientRects() {
+    return [];
   }
 
   remove() {
@@ -70,6 +90,22 @@ class FakeElement {
       return findByClass(this, 'safety-modal-close');
     }
     return null;
+  }
+
+  querySelectorAll(selector) {
+    const classes = selector
+      .split(',')
+      .map((part) => part.trim().replace(/^\./, ''))
+      .filter(Boolean);
+    const matched = [];
+    const walk = (node) => {
+      for (const child of node.children || []) {
+        if (classes.some((cls) => child.className?.split(/\s+/).includes(cls))) matched.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return matched;
   }
 
   async dispatch(type, event = { target: this }) {
@@ -92,6 +128,7 @@ function createDocument() {
   const body = new FakeElement('body');
   return {
     body,
+    activeElement: null,
     createElement: tagName => new FakeElement(tagName),
   };
 }
