@@ -811,34 +811,12 @@ export function createSettingsModule({
         data-theme-id="${theme.id}" data-theme-variant="${theme.variant}" type="button" style="${escapeAttribute(previewStyle)}"
         title="${escapeAttribute(themeDescription(theme, getLanguage()))}"
         aria-pressed="${String(theme.id === selectedThemeId)}">
-        <span class="theme-preview theme-preview-custom">
-          <span class="theme-preview-mini-titlebar">
-            <i></i><i></i><i></i>
-          </span>
-          <span class="theme-preview-mini-body">
-            <span class="theme-preview-mini-sidebar">
-              <i></i><i></i><i></i>
-            </span>
-            <span class="theme-preview-mini-content">
-              <i class="heading"></i>
-              <i></i>
-              <i></i>
-              <i class="button"></i>
-            </span>
-          </span>
-        </span>
-        <span class="theme-card-copy">
-          <span class="theme-card-title-row">
-            <span class="theme-card-label">${escapeAttribute(themeDisplayName(theme, getLanguage()))}</span>
-            ${theme.id === selectedThemeId
-              ? `<span class="theme-card-current">${t('settings.theme.currentBadge')}</span>`
-              : ''}
-          </span>
-          <span class="theme-card-description">${escapeAttribute(themeDescription(theme, getLanguage()))}</span>
-          <span class="theme-card-tags">
-            <span>${t(theme.source === 'user' ? 'settings.theme.customBadge' : 'settings.theme.builtinBadge')}</span>
-            <span>${t(theme.variant === 'dark' ? 'settings.theme.preview.dark' : 'settings.theme.preview.light')}</span>
-          </span>
+        <i class="theme-swatch" style="background:${tokens.surface};border-color:${tokens.border}"></i>
+        <span class="theme-card-title-row">
+          <span class="theme-card-label">${escapeAttribute(themeDisplayName(theme, getLanguage()))}</span>
+          ${theme.id === selectedThemeId
+            ? `<span class="theme-card-current">${t('settings.theme.currentBadge')}</span>`
+            : ''}
         </span>
       </button>
     `;
@@ -885,53 +863,6 @@ export function createSettingsModule({
           </div>
         `).join('')}
       </div>
-    `;
-  }
-
-  function renderLiveThemePreview(settings, activeVariant) {
-    const selection = resolveThemeSelection(themeRegistry, settings.appearance);
-    const previewTheme = themeRegistry.get(activeVariant === 'dark'
-      ? settings.appearance.darkThemeId
-      : settings.appearance.lightThemeId);
-    const previewStyle = Object.entries(THEME_TOKEN_MAP)
-      .map(([tokenName, cssVariable]) => `${cssVariable}:${previewTheme.tokens[tokenName]}`)
-      .join(';');
-    return `
-      <aside class="theme-live-preview" style="${escapeAttribute(previewStyle)}" aria-label="${escapeAttribute(t('settings.theme.preview.title'))}">
-        <div class="theme-live-preview-head">
-          <span>${t('settings.theme.preview.title')}</span>
-          <strong>${escapeAttribute(themeDisplayName(previewTheme, getLanguage()))}</strong>
-        </div>
-        <div class="theme-preview-app">
-          <div class="theme-preview-titlebar">
-            <span class="theme-preview-window-dots"><i></i><i></i><i></i></span>
-            <span>${t('settings.theme.preview.appName')}</span>
-          </div>
-          <div class="theme-preview-app-body">
-            <div class="theme-preview-sidebar">
-              <span class="active"></span>
-              <span></span>
-              <span></span>
-            </div>
-            <div class="theme-preview-workarea">
-              <div class="theme-preview-toolbar">
-                <span></span>
-                <button type="button" tabindex="-1">${t('settings.theme.preview.button')}</button>
-              </div>
-              <div class="theme-preview-paper">
-                <span class="heading"></span>
-                <span></span>
-                <span></span>
-                <span class="short"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="theme-live-preview-meta">
-          <span>${t(activeVariant === 'dark' ? 'settings.theme.darkThemes' : 'settings.theme.lightThemes')}</span>
-          <span>${t(selection.themeId === previewTheme.id ? 'settings.theme.preview.current' : 'settings.theme.preview.idle')}</span>
-        </div>
-      </aside>
     `;
   }
 
@@ -984,7 +915,6 @@ export function createSettingsModule({
             </div>
             <div class="settings-theme-list">${renderThemeCards(settings, activeVariant)}</div>
           </div>
-          ${renderLiveThemePreview(settings, activeVariant)}
         </div>
         <footer class="theme-workbench-footer">
           <div class="theme-workbench-footer-grid">

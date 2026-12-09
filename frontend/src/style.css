@@ -1239,7 +1239,7 @@ select,
   background: var(--surface);
   color: var(--foreground);
   border-radius: 0;
-  padding: 48px 64px;
+  padding: 48px 48px 64px;
   /* 内容不足一屏时正好填满可视区，不产生滚动条；内容超出时才滚动 */
   flex: 1 0 auto;
   box-shadow: none;
@@ -1453,7 +1453,7 @@ select,
   background: var(--surface);
   color: var(--foreground);
   border-radius: 0;
-  padding: 48px 64px;
+  padding: 48px 48px 64px;
   height: auto;
   min-height: 200px;
   /* 作为 .editor-content 的 flex 子项时保持自身高度，交给容器滚动 */
@@ -2101,13 +2101,8 @@ select,
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-}
-.sidebar-empty .btn-primary {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 32px;
-  font-size: 12px;
+  color: var(--fg-4);
+  text-align: center;
 }
 
 
@@ -2324,7 +2319,7 @@ select,
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--divider);
 }
 .settings-row:last-child {
@@ -2518,7 +2513,7 @@ select,
 /* 主题卡片 */
 .settings-theme-list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   padding: 14px 0;
 }
@@ -2526,8 +2521,8 @@ select,
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
-  padding: 10px;
+  gap: 6px;
+  padding: 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
@@ -2535,6 +2530,13 @@ select,
   transition: border-color var(--duration-fast) var(--easing-standard),
               box-shadow var(--duration-fast) var(--easing-standard),
               transform var(--duration-fast) var(--easing-standard);
+}
+.theme-swatch {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
 }
 .settings-theme-card:hover {
   border-color: var(--fg-placeholder);
@@ -3031,9 +3033,9 @@ select,
 }
 
 .settings-workspace .settings-theme-card {
-  min-height: 88px;
-  gap: 8px;
-  padding: 10px;
+  min-height: auto;
+  gap: 6px;
+  padding: 8px;
   border-radius: 8px;
 }
 
@@ -3673,8 +3675,8 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .settings-workspace .settings-theme-card {
-  min-height: 114px;
-  gap: 16px;
+  min-height: auto;
+  gap: 6px;
   padding: 10px;
   border-color: var(--line-1);
   border-radius: 10px;
@@ -5233,8 +5235,8 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .editor-statusbar.app-panel {
-  min-height: 34px;
-  height: 34px;
+  min-height: 32px;
+  height: 32px;
   padding: 0 12px;
   border: 1px solid var(--line-2);
   border-radius: 9px;
@@ -6067,15 +6069,8 @@ html[data-reduced-motion='true'] *::after {
 .editor-sidebar-panel .sidebar-empty {
   margin: 0 6px;
   color: var(--fg-4);
-}
-
-.editor-sidebar-panel .sidebar-empty .btn-primary {
-  color: var(--accent-contrast);
-  background: var(--primary);
-}
-
-.editor-sidebar-panel .sidebar-empty .btn-primary:hover {
-  background: var(--primary-hover);
+  text-align: center;
+  line-height: 1.7;
 }
 
 .editor-sidebar-panel .sidebar-footer {
@@ -7009,7 +7004,7 @@ html[data-reduced-motion='true'] *::after {
 .theme-workbench-body {
   padding: 18px 20px 20px;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(250px, 0.75fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -7073,9 +7068,9 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .settings-workspace .theme-workbench .settings-theme-card {
-  min-height: 132px;
-  padding: 10px;
-  gap: 10px;
+  min-height: auto;
+  padding: 8px;
+  gap: 6px;
   border-color: var(--border);
   border-radius: 9px;
   background: var(--surface);
@@ -7691,7 +7686,7 @@ select:focus-visible,
 
 /* 主题卡片信息层级 */
 .settings-workspace .theme-workbench .settings-theme-card {
-  min-height: 158px;
+  min-height: auto;
   align-items: stretch;
 }
 
@@ -7945,7 +7940,7 @@ select:focus-visible,
 }
 
 .home-center {
-  width: min(560px, 100%);
+  width: min(420px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7955,29 +7950,37 @@ select:focus-visible,
   text-align: center;
 }
 
+.home-title {
+  margin: 12px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--fg-1);
+  letter-spacing: -0.01em;
+}
+
 .home-subtitle {
-  margin: 14px 0 0;
+  margin: 8px 0 0;
   color: var(--fg-secondary);
   font-size: 13.5px;
 }
 
 .home-actions {
-  margin-top: 26px;
+  margin-top: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .home-pill {
-  height: 40px;
-  padding: 0 20px;
+  height: 34px;
+  padding: 0 16px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   color: var(--foreground);
   background: var(--surface);
   font-size: 13px;
@@ -7985,18 +7988,20 @@ select:focus-visible,
   transition: border-color 140ms ease, background 140ms ease;
 }
 
-.home-pill svg {
-  flex-shrink: 0;
-  color: var(--fg-secondary);
+.home-pill.is-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--accent-contrast);
+}
+
+.home-pill.is-primary:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
 }
 
 .home-pill:hover {
   border-color: var(--primary);
   background: var(--surface-hover);
-}
-
-.home-pill:hover svg {
-  color: var(--primary);
 }
 
 .home-recent-block {
@@ -8006,9 +8011,11 @@ select:focus-visible,
 
 .home-recent-heading {
   margin: 0 0 10px;
-  color: var(--fg-secondary);
-  font-size: 12px;
+  color: var(--fg-4);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .home-page .home-recent-list {
@@ -9044,14 +9051,14 @@ html.is-printing #print-document {
 
 /* 工作台内部：主题卡 2 列 + 216px 预览，仍落在 720 列内 */
 .settings-workspace .theme-workbench-body {
-  grid-template-columns: minmax(0, 1fr) 216px;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
 }
 
 .settings-workspace .theme-workbench .settings-theme-card {
-  min-height: 122px;
+  min-height: auto;
   padding: 8px;
-  gap: 8px;
+  gap: 6px;
   border-color: var(--line-2);
   border-radius: var(--r-1);
 }
@@ -9159,7 +9166,7 @@ html.is-printing #print-document {
 }
 
 .settings-workspace .theme-workbench-body {
-  grid-template-columns: minmax(0, 1fr) 216px;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
   padding: var(--sp-2) 0 0;
 }
@@ -9208,7 +9215,7 @@ html.is-printing #print-document {
 /* 首页整体居中：logo / 说明 / 三个入口 / 最近文件共用一条居中的 560 列，
    只去掉那条只压在 logo 下、比按钮行还窄的装饰横线 */
 .home-page .home-center {
-  width: min(560px, 100%);
+  width: min(420px, 100%);
   align-items: center;
 }
 
@@ -9218,11 +9225,11 @@ html.is-printing #print-document {
 }
 
 .home-page .home-subtitle {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .home-page .home-actions {
-  margin-top: 24px;
+  margin-top: 8px;
   justify-content: center;
 }
 
@@ -9246,7 +9253,7 @@ html.is-printing #print-document {
 }
 
 .settings-workspace .settings-theme-card {
-  min-height: 96px;
+  min-height: auto;
   gap: 6px;
 }
 

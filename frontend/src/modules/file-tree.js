@@ -263,9 +263,7 @@ export function createFileTreeModule({
     if (!nodes || nodes.length === 0) {
       if (depth === 0) {
         return `
-          <div class="sidebar-empty">
-            <button class="btn-primary" id="btn-open-folder">${t('main.openFolder')}</button>
-          </div>
+          <div class="sidebar-empty">${t('main.sidebarEmpty')}</div>
         `;
       }
       return '';
@@ -585,12 +583,6 @@ export function createFileTreeModule({
   }
 
   async function handleFileTreeClick(event) {
-    if (event.target.closest('#btn-open-folder')) {
-      event.preventDefault();
-      await openFolder();
-      return;
-    }
-
     const actionElement = event.target.closest('[data-tree-action]');
     if (actionElement) {
       event.preventDefault();

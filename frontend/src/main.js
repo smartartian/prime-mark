@@ -2919,19 +2919,17 @@ function renderHome() {
         <div class="home-center">
           <header class="home-hero">
             <img class="home-logo" src="${getLogoUrl(getSetting('appearance.logo', DEFAULT_LOGO_ID))}" alt="">
+            <h1 class="home-title">Prime Mark</h1>
             <p class="home-subtitle">${t('main.homeSubtitle')}</p>
           </header>
           <div class="home-actions">
-            <button class="home-pill" id="home-action-new-doc">
-              <svg data-lucide="file-plus" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.6"></svg>
+            <button class="home-pill is-primary" id="home-action-new-doc">
               <span>${t('main.newDoc')}</span>
             </button>
             <button class="home-pill" id="home-action-open-file">
-              <svg data-lucide="file-up" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.6"></svg>
               <span>${t('main.openFile')}</span>
             </button>
             <button class="home-pill" id="home-action-open-folder">
-              <svg data-lucide="folder-open" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.6"></svg>
               <span>${t('main.openWorkspace')}</span>
             </button>
           </div>
