@@ -189,7 +189,7 @@
 | 设置页布局收敛 | 已落 | `style.css` 唯一权威块：左导航 212px + 单列 720 + 44px 发丝线行 + 去卡片 + 窄屏收图标列 |
 | 文案克制（§2.6） | 已落 | `.settings-section-desc / .settings-row-desc / .settings-tab-desc` 一律 `display:none`，说明进 ⓘ tooltip |
 | 原生控件跟随明暗 | 已落 | `[data-theme-variant] { color-scheme }`，滑杆/下拉/滚动条不再在暗色下发白 |
-| 前台令牌化（编辑器/侧栏/状态栏/浮层） | P0 第一批已落 | 中性文字灰→`--fg-1/2/3/4`、纸面/凹陷底→`--surface`/`--surface-sunken`、描边→`--line-1/2`、强调→`--accent`/`--accent-soft`、语义→`--success`/`--error`/`--warning`；覆盖外壳、侧栏、设置、插件面板、查找替换、浮层。剩余：状态浅底/浅边框 tint、阴影遮罩 α、编辑器内部 Editorial 色、打印/导出独立根 |
+| 前台令牌化（编辑器/侧栏/状态栏/浮层） | P0 三批已落 | 中性文字灰→`--fg-1/2/3/4`、纸面/凹陷底→`--surface`/`--surface-sunken`、描边→`--line-1/2`、强调→`--accent`/`--accent-soft`、语义→`--success`/`--error`/`--warning`；状态软底/浅描边按 error 参照 `color-mix` 从 success/error/warning 派生；抬高面投影归 `--shadow-1/--shadow-2`（两层堆叠压成单层）；hover/分段/搜索底/滚动条/焦点环转 `--hover-bg`/`--ring-accent`/`--ring-neutral` 主题派生。保留：编辑器内部 Editorial 色、打印/导出独立根、代码块棕调底、活动行深色底、1px 接触阴影与侧栏方向阴影、模态 scrim、`@page` 打印白 |
 | 告警态令牌（warning） | 已落 | `--warning`/`--warning-soft` 接入四套主题亮/暗变体（`builtins.js` + `THEME_TOKEN_MAP`），替代此前写死的琥珀簇 |
 | 暗色下的白色底残留 | 已修 | 欢迎弹窗、状态栏、toast、文件树浮动按钮、右键菜单、侧栏选中项角标，全部改为 `color-mix(--surface …)` 派生 |
 | 设置页二级收敛 | 已落 | 页头 kicker 隐藏；主题工作台收回 720 与图标行/字体行同一条列轴（内部 `1fr 216px`）；主题卡与图标卡去投影、选中只留描边 + 浅底；工作台页脚去小标题与副文案，四操作一行、亮/暗两条状态同一行 |
@@ -197,7 +197,7 @@
 | 控件语言对齐原型 | 已落 | 分节标题降为 12px /600/`--fg-4`/字距 .06em；滑杆改 `appearance:none` 细轨（3px）+ 13px 圆点，数值等宽 12px；主题卡删掉描述与「内置/亮色变体」标签，只留预览 + 名称，选中卡片高度收到 95 |
 | 设置导航选中态 | 已落 | 悬停只提字色（前景 4% 淡底），选中落 前景 10% 混 `--surface` 的底 + 600；暗色下 `--surface-sunken` 与面板底几乎同色，故不用 sunken |
 | 设置页列轴对齐 | 已落 | 主题工作台去卡片外壳（去边框/底色/内边距），内容与「应用图标」「字体与排版」同一组边线：左 262 / 右 982；预览列 216 贴右，卡片列让出 20 间隙 |
-| 硬编码色总量 | 223（预算 520，余量 297） | `npm run audit:theme`；每批替换后跑一次 |
+| 硬编码色总量 | 140（预算 520，余量 380） | `npm run audit:theme`；每批替换后跑一次 |
 | 浮层原语 Dialog/Popover/Palette（P1） | 已落 | `frontend/src/ui/overlays/`：`dialog.js`（遮罩/Esc/焦点陷阱/滚动锁定/焦点归还）、`popover.js`（外部点击/Esc/aria-expanded/焦点归还）、`palette.js`（命令面板外壳）、`focus.js`（可聚焦枚举与陷阱）。安全确认弹窗、文件树确认框、历史面板走 Dialog；导出/视图模式/字数统计/右键菜单走 Popover；命令面板走 Palette。设置整窗视图与查找替换条按现状保留 |
 | 真玻璃 α（`transparent` + `window-vibrancy`） | 已落 | 窗口 `transparent: true` + `macOSPrivateApi`；`lib.rs` setup 里 `apply_vibrancy(UnderWindowBackground, Active, 12)`；`html/body/#app` 透明，壳层用 `--glass-fill` 半透明露出系统材质；首页与浮层走材质，正文/设置仍是实心纸面（62% 白纱保可读） |
 | 首页空状态居中 | 已落 | `.home-center` 保持 `align-items:center`，hero 与按钮行居中；只删掉压在 logo 下的装饰横线，最近文件块收到 `min(392px,100%)` 使标题左缘与按钮行左缘对齐 |
