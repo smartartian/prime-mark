@@ -797,18 +797,9 @@ export function createSettingsModule({
       : settings.appearance.darkThemeId;
     return themeRegistry.listByVariant(variant).map(theme => {
       const tokens = theme.tokens;
-      const previewStyle = [
-        `--theme-preview-bg:${tokens.bgPage}`,
-        `--theme-preview-surface:${tokens.surface}`,
-        `--theme-preview-surface-secondary:${tokens.surfaceSecondary}`,
-        `--theme-preview-sidebar:${tokens.sidebarBg}`,
-        `--theme-preview-text:${tokens.foreground}`,
-        `--theme-preview-primary:${tokens.primary}`,
-        `--theme-preview-border:${tokens.border}`,
-      ].join(';');
       return `
       <button class="settings-theme-card ${theme.id === selectedThemeId ? 'active' : ''}"
-        data-theme-id="${theme.id}" data-theme-variant="${theme.variant}" type="button" style="${escapeAttribute(previewStyle)}"
+        data-theme-id="${theme.id}" data-theme-variant="${theme.variant}" type="button"
         title="${escapeAttribute(themeDescription(theme, getLanguage()))}"
         aria-pressed="${String(theme.id === selectedThemeId)}">
         <i class="theme-swatch" style="background:${tokens.surface};border-color:${tokens.border}"></i>
