@@ -2335,7 +2335,7 @@ select,
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  color: #d89713;
+  color: var(--warning);
   background: transparent;
   cursor: help;
   transition: color var(--duration-fast) var(--easing-standard),
@@ -2344,8 +2344,8 @@ select,
 
 .settings-info-hint:hover,
 .settings-info-hint:focus-visible {
-  color: #b97800;
-  background: color-mix(in srgb, #e3a21c 16%, transparent);
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
   outline: none;
 }
 
@@ -3860,8 +3860,8 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-overall-ok {
   color: var(--success);
-  border-color: #cfe8db;
-  background: #eef8f2;
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
 }
 
 .plugin-overall-ok > span {
@@ -3870,7 +3870,7 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-overall-warning {
   color: var(--warning);
-  border-color: #f0dfb5;
+  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
   background: var(--warning-soft);
 }
 
@@ -3880,8 +3880,8 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-overall-error {
   color: var(--error);
-  border-color: #f0cfcc;
-  background: #fff1f0;
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .plugin-overall-error > span {
@@ -3920,7 +3920,7 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .plugin-metric-ok {
-  border-color: #d9eadf;
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
   background: var(--surface-sunken);
 }
 
@@ -3929,7 +3929,7 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .plugin-metric-warning {
-  border-color: #eee0be;
+  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
   background: var(--warning-soft);
 }
 
@@ -3938,8 +3938,8 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .plugin-metric-error {
-  border-color: #efd3d0;
-  background: #fff6f5;
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .plugin-metric-error .plugin-metric-value {
@@ -3977,8 +3977,8 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-live-badge {
   color: var(--success);
-  border-color: #cfe8db;
-  background: #eef8f2;
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
 }
 
 .plugin-warning {
@@ -3988,7 +3988,7 @@ html[data-reduced-motion='true'] *::after {
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-  border: 1px solid #eedcb2;
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
   border-radius: 10px;
   background: var(--warning-soft);
 }
@@ -4016,7 +4016,7 @@ html[data-reduced-motion='true'] *::after {
 .plugin-warning button {
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid #e5d2a6;
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
   border-radius: 7px;
   color: var(--warning);
   background: var(--surface);
@@ -4024,8 +4024,8 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .plugin-warning-error {
-  border-color: #efd3d0;
-  background: #fff6f5;
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .plugin-warning-error .plugin-warning-mark {
@@ -4037,7 +4037,7 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .plugin-warning-error p {
-  color: #a36d69;
+  color: var(--error);
 }
 
 .plugin-list-head {
@@ -4261,7 +4261,7 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-status-active {
   color: var(--success);
-  background: #eaf7f0;
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
 }
 
 .plugin-status-pending,
@@ -4273,11 +4273,11 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-status-failed {
   color: var(--error);
-  background: #ffefee;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .plugin-status-disposing {
-  color: #526daa;
+  color: var(--accent);
   background: var(--accent-soft);
 }
 
@@ -4417,9 +4417,9 @@ html[data-reduced-motion='true'] *::after {
 .plugin-error {
   margin-top: 14px;
   padding: 10px;
-  border: 1px solid #efd3d0;
+  border: 1px solid color-mix(in srgb, var(--error) 35%, var(--border));
   border-radius: 9px;
-  background: #fff4f3;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .plugin-error strong {
@@ -4430,13 +4430,13 @@ html[data-reduced-motion='true'] *::after {
 
 .plugin-error p {
   margin: 5px 0;
-  color: #844f4b;
+  color: color-mix(in srgb, var(--error) 72%, var(--fg-2));
   font-size: 11.5px;
   line-height: 1.5;
 }
 
 .plugin-error span {
-  color: #b48a87;
+  color: color-mix(in srgb, var(--error) 60%, var(--fg-3));
   font-size: 10px;
 }
 
@@ -4759,9 +4759,9 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .app-toast.is-error {
-  border-color: rgba(199, 53, 53, 0.28);
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
   color: var(--error);
-  background: #fff8f8;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .export-render-root {
@@ -5825,7 +5825,7 @@ html[data-reduced-motion='true'] *::after {
 
 .file-tree-action-danger:hover {
   color: var(--error);
-  background: #fff1f1;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .file-item-file.active .file-item-name {
@@ -5913,15 +5913,15 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .file-tree-context-item.is-danger:hover {
-  background: #fff0f0;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .file-tree-dialog.is-danger {
-  border-color: rgba(199, 53, 53, 0.22);
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
 }
 
 .file-tree-dialog.is-danger .safety-modal-header {
-  background: #fff9f9;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .file-tree-danger-icon {
@@ -5932,7 +5932,7 @@ html[data-reduced-motion='true'] *::after {
   margin-bottom: 14px;
   border-radius: 10px;
   color: var(--error);
-  background: #fff0f0;
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
   font-size: 19px;
 }
 
@@ -6288,8 +6288,8 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .find-replace-input.is-error {
-  border-color: #e08b8b;
-  background: #fff6f6;
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
+  background: color-mix(in srgb, var(--error) 7%, var(--surface));
 }
 
 .find-replace-count.is-error {
