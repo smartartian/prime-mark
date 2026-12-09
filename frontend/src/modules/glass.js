@@ -73,7 +73,6 @@ export function applyGlass(glass, element = document.documentElement) {
   style.setProperty('--glass-blur', `${blur}px`);
   style.setProperty('--glass-tint', `${value.enabled ? value.tint : 100}%`);
   style.setProperty('--glass-saturate', `${value.enabled ? value.saturate : 100}%`);
-  style.setProperty('--glass-noise', String(noise / 100));
   style.setProperty('--glass-noise-opacity', String(noise / 100));
   return value;
 }

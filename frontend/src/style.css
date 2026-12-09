@@ -8669,15 +8669,16 @@ html.is-printing #print-document {
    铁律：正文所在的平面永远是实心纸面，玻璃只用在壳与浮层上。
    参数全部走 --glass-* 变量，由 modules/glass.js 实时改写。
    ============================================================ */
+/* 外壳条 */
 [data-glass="on"] .editor-sidebar-panel,
 [data-glass="on"] .editor-titlebar.app-panel,
 [data-glass="on"] .sidebar-titlebar,
 [data-glass="on"] .editor-statusbar.app-panel,
 [data-glass="on"] .settings-titlebar {
+  position: relative;
   background: var(--glass-fill);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 [data-glass="on"] .editor-sidebar-panel {
@@ -8693,21 +8694,50 @@ html.is-printing #print-document {
   border-top: 1px solid var(--line-1);
 }
 
-/* 瞬时浮层：同一套参数，阴影更重一档 */
-[data-glass="on"] .command-palette,
+/* 瞬时浮层：同一套参数，阴影更重一档；命令面板的玻璃挂在卡片上，遮罩保持压暗 */
+[data-glass="on"] .command-palette-panel,
 [data-glass="on"] .export-dropdown,
 [data-glass="on"] .file-tree-context-menu,
 [data-glass="on"] .app-toast,
 [data-glass="on"] .word-stats-panel {
-  background: color-mix(in srgb, var(--surface) calc(var(--glass-tint) + 18%), transparent);
+  position: relative;
+  background: var(--glass-fill);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.2)) saturate(var(--glass-saturate));
   backdrop-filter: blur(calc(var(--glass-blur) * 1.2)) saturate(var(--glass-saturate));
   border-color: var(--glass-stroke);
   box-shadow: var(--shadow-1);
 }
 
-/* 噪点：一片可复用的 SVG，只压塑料感，不参与布局 */
-.glass-grain::after {
+/* 顶部高光 sheen：上白下透的渐变，替代单条 inset 高光线 */
+[data-glass="on"] .editor-sidebar-panel::before,
+[data-glass="on"] .editor-titlebar.app-panel::before,
+[data-glass="on"] .sidebar-titlebar::before,
+[data-glass="on"] .editor-statusbar.app-panel::before,
+[data-glass="on"] .settings-titlebar::before,
+[data-glass="on"] .command-palette-panel::before,
+[data-glass="on"] .export-dropdown::before,
+[data-glass="on"] .file-tree-context-menu::before,
+[data-glass="on"] .app-toast::before,
+[data-glass="on"] .word-stats-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-highlight), transparent 42%);
+}
+
+/* 噪点：SVG 颗粒压掉大面积渐变的塑料感，不参与布局 */
+[data-glass="on"] .editor-sidebar-panel::after,
+[data-glass="on"] .editor-titlebar.app-panel::after,
+[data-glass="on"] .sidebar-titlebar::after,
+[data-glass="on"] .editor-statusbar.app-panel::after,
+[data-glass="on"] .settings-titlebar::after,
+[data-glass="on"] .command-palette-panel::after,
+[data-glass="on"] .export-dropdown::after,
+[data-glass="on"] .file-tree-context-menu::after,
+[data-glass="on"] .app-toast::after,
+[data-glass="on"] .word-stats-panel::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -8716,6 +8746,21 @@ html.is-printing #print-document {
   opacity: var(--glass-noise-opacity);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>");
   mix-blend-mode: overlay;
+}
+
+/* 内容层浮在高光与噪点之上 */
+[data-glass="on"] .editor-sidebar-panel > *,
+[data-glass="on"] .editor-titlebar.app-panel > *,
+[data-glass="on"] .sidebar-titlebar > *,
+[data-glass="on"] .editor-statusbar.app-panel > *,
+[data-glass="on"] .settings-titlebar > *,
+[data-glass="on"] .command-palette-panel > *,
+[data-glass="on"] .export-dropdown > *,
+[data-glass="on"] .file-tree-context-menu > *,
+[data-glass="on"] .app-toast > *,
+[data-glass="on"] .word-stats-panel > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* 失焦只留底色、去掉模糊：省电，也避免切走窗口时糊成一片 */
@@ -8734,7 +8779,7 @@ html.is-printing #print-document {
   [data-glass="on"] .sidebar-titlebar,
   [data-glass="on"] .editor-statusbar.app-panel,
     [data-glass="on"] .settings-titlebar,
-  [data-glass="on"] .command-palette,
+  [data-glass="on"] .command-palette-panel,
   [data-glass="on"] .export-dropdown,
   [data-glass="on"] .file-tree-context-menu,
   [data-glass="on"] .app-toast,
@@ -8749,7 +8794,7 @@ html.is-printing #print-document {
   [data-glass="on"] .sidebar-titlebar,
   [data-glass="on"] .editor-statusbar.app-panel,
     [data-glass="on"] .settings-titlebar,
-  [data-glass="on"] .command-palette,
+  [data-glass="on"] .command-palette-panel,
   [data-glass="on"] .export-dropdown,
   [data-glass="on"] .file-tree-context-menu,
   [data-glass="on"] .app-toast,

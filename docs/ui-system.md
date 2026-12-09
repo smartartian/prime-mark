@@ -108,27 +108,42 @@
   --glass-blur: 24px;
   --glass-tint: 62%;
   --glass-saturate: 150%;
-  --glass-noise: 3%;
+  --glass-noise-opacity: 0.03;
   --glass-fill: color-mix(in srgb, var(--surface) var(--glass-tint), transparent);
-  --glass-stroke: color-mix(in srgb, var(--fg-1) 8%, transparent);
+  --glass-stroke: color-mix(in srgb, var(--fg-2) 12%, transparent);
+  --glass-highlight: rgba(255, 255, 255, 0.5);
 }
 
-.glass {                     /* 外壳：侧栏 / 标题栏 / 状态栏 */
+/* 外壳：侧栏 / 标题栏 / 状态栏 / 设置壳；浮层共用同一套 --glass-fill */
+[data-glass="on"] .shell-panel,
+[data-glass="on"] .overlay-card {
+  position: relative;
   background: var(--glass-fill);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), var(--shadow-1);
-  border-right: 1px solid var(--glass-stroke);
 }
 
-.glass::after {              /* 噪点，仅一片 SVG feTurbulence，全局复用 */
-  content: '';
-  position: absolute; inset: 0;
-  opacity: var(--glass-noise);
-  background-image: url("data:image/svg+xml,...");
-  pointer-events: none;
+.shell-panel::before,         /* 顶部 sheen：上白下透渐变，替代单条 inset 高光线 */
+.overlay-card::before {
+  content: ''; position: absolute; inset: 0;
+  pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-highlight), transparent 42%);
 }
+
+.shell-panel::after,          /* 噪点：一片 SVG feTurbulence，全局复用 */
+.overlay-card::after {
+  content: ''; position: absolute; inset: 0;
+  pointer-events: none; border-radius: inherit;
+  opacity: var(--glass-noise-opacity);
+  background-image: url("data:image/svg+xml,...");
+  mix-blend-mode: overlay;
+}
+
+/* 内容层浮在高光与噪点之上 */
+.shell-panel > *, .overlay-card > * { position: relative; z-index: 1; }
 ```
+
+浮层（命令面板卡片 / 导出下拉 / 右键菜单 / toast / 字数弹板）模糊取 `blur(var(--glass-blur) * 1.2)`、阴影 `--shadow-1`；命令面板的压暗遮罩保持纯 scrim，玻璃只挂在 `.command-palette-panel` 卡片上。
 
 运行时由设置面板直接改 `document.documentElement.style.setProperty('--glass-blur', v + 'px')`，无需重建 DOM；`mode: native` 时通过 Tauri command 调原生材质，并把 `--glass-fill` 压到 30% 以下。
 
@@ -212,4 +227,5 @@
 | 退役主题卡死规则清理 | 已落 | 移除已无 JS 引用的预览面板/迷你窗/卡片描述标签样式族（`theme-preview*`、`theme-live-preview*`、`theme-card-copy/description/tags/badge`）；同步删除主题卡内联上未被任何 CSS 消费的 `--theme-preview-*` 变量。保留在用的 `.theme-swatch`、`.theme-card-title-row/label/current`、工作台与变体控件规则。测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
 | 补注册缺失 lucide 图标 | 已落 | `icons.js` 补入 `Target`（专注模式）、`AlignCenter`（打字机）、`Lock`（只读）、`ChevronUp`（折叠箭头）；消除控制台 `icon name was not found` 缺图标告警，视图模式下拉三图标实机渲染正常，测试 299 全绿、构建通过 |
 | 快捷键分组与键帽、历史空态对齐原型 | 已落 | 快捷键页按「查找与导航 / 文本格式 / 块与列表 / 编辑器操作」四组渲染分组标题（`shortcut.group.*` 中英文案）；键帽由单个合成 chip 拆为外层录制按钮 + 多个独立 `.settings-keycap` span（等宽 11px、padding 3px 9px、底边线 2px、radius 5px、按内容自适应），录制/取消/重置路径重建键帽 span 并切 `.is-capturing`；版本历史无 docKey 时不再只弹 toast，仍打开双栏模态展示空态，清空/恢复按钮禁用。清理旧单键按钮遗留的 `min-width:92px` 等规则与不再引用的 `history.needSaved` 文案。测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
+| 玻璃补齐对照原型 | 已落 | 三处差距收口：①噪点此前定义在未被引用的 `.glass-grain::after`，现挂到外壳条与浮层卡片的 `::after`，noise 滑杆真正生效；②顶部单条 `inset 0 1px 0` 高光线换成上白下透渐变 sheen（`::before`，42% 透明）；③瞬时浮层底色由 `tint+18%`（80%）回到与外壳同一 `--glass-fill`（62% 标准档）。命令面板玻璃目标从压暗遮罩 `.command-palette` 修正到卡片 `.command-palette-panel`，遮罩保持 28% 暗层 + 2px 模糊；删除死类 `.glass-grain`。亮/暗色实机复核，测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
 
