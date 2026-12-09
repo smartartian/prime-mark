@@ -1,3 +1,27 @@
+/* 本地字体子集：霞鹜文楷（编辑器正文/标题），替代 CDN webfont。
+   300 Light / 400 Regular / 500 Medium；600/700 标题就近落到 500。 */
+@font-face {
+  font-family: 'LXGW WenKai';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('./assets/fonts/霞鹜文楷/LXGWWenKai-Light.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'LXGW WenKai';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/霞鹜文楷/LXGWWenKai-Regular.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'LXGW WenKai';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/霞鹜文楷/LXGWWenKai-Medium.subset.woff2') format('woff2');
+}
+
 /* ============================================================
    Prime Mark — 拟物化设计系统
    Skeuomorphic notebook/journal aesthetic
