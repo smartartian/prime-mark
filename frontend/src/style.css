@@ -3579,18 +3579,36 @@ html[data-reduced-motion='true'] *::after {
   font-weight: 500;
 }
 
-/* 快捷键输入框与下拉、按钮统一为同一套控件规格（38px 高 / 9px 圆角 / 同色描边） */
-.settings-workspace .settings-keycap {
-  width: 100%;
-  min-height: 38px;
-  padding: 0 14px;
+/* 快捷键：外层录制按钮 + 每个按键独立键帽 */
+.settings-keycap-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.settings-workspace .settings-keycap-group .settings-keycap {
+  min-height: 0;
+  padding: 3px 9px;
   border: 1px solid var(--line-2);
-  border-radius: 9px;
+  border-bottom-width: 2px;
+  border-radius: 5px;
   background: var(--surface);
-  color: var(--fg-1);
-  font-family: inherit;
-  font-size: 13px;
-  text-align: left;
+  color: var(--fg-2);
+  font-family: var(--font-mono, inherit);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.settings-workspace .settings-keycap-group.is-capturing .settings-keycap {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .settings-shortcut-control {
@@ -3599,10 +3617,6 @@ html[data-reduced-motion='true'] *::after {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-}
-
-.settings-shortcut-control .settings-keycap {
-  min-width: 0;
 }
 
 .settings-shortcut-reset {
@@ -8104,16 +8118,6 @@ select:focus-visible,
   display: flex;
   justify-content: flex-end;
   gap: var(--sp-2);
-}
-
-.settings-workspace .settings-keycap {
-  width: auto;
-  min-width: 92px;
-  flex: 0 0 auto;
-  padding: 0 var(--sp-3);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-align: center;
 }
 
 .settings-shortcut-reset[hidden] {

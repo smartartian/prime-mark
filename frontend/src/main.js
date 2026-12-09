@@ -4707,14 +4707,10 @@ async function openHistoryPanel() {
     showAppToast(t('palette.needDocument'));
     return;
   }
-  const docKey = historyDocKey();
-  if (!docKey) {
-    showAppToast(t('history.needSaved'));
-    return;
-  }
   if (qs('#history-panel')) return;
+  const docKey = historyDocKey();
 
-  historyPanel = { docKey, entries: [], selectedId: '', preview: null, confirmClear: false, loading: true };
+  historyPanel = { docKey: docKey || '', entries: [], selectedId: '', preview: null, confirmClear: false, loading: true };
   historyDialog = createDialog({
     rootClass: 'history-panel',
     panelClass: 'history-dialog',
@@ -4760,17 +4756,22 @@ async function openHistoryPanel() {
     if (item) void selectHistorySnapshot(item.dataset.historyId);
   });
 
-  try {
-    historyPanel.entries = await historyStore.list(docKey);
-  } catch (error) {
-    historyPanel.entries = [];
-    console.error('history list failed:', error);
-  }
-  historyPanel.loading = false;
-  if (!historyPanel) return;
-  if (historyPanel.entries.length) {
-    await selectHistorySnapshot(historyPanel.entries[0].id);
+  if (docKey) {
+    try {
+      historyPanel.entries = await historyStore.list(docKey);
+    } catch (error) {
+      historyPanel.entries = [];
+      console.error('history list failed:', error);
+    }
+    historyPanel.loading = false;
+    if (!historyPanel) return;
+    if (historyPanel.entries.length) {
+      await selectHistorySnapshot(historyPanel.entries[0].id);
+    } else {
+      renderHistoryPanel();
+    }
   } else {
+    historyPanel.loading = false;
     renderHistoryPanel();
   }
 }

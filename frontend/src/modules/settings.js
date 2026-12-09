@@ -89,18 +89,15 @@ const SHORTCUT_DEFINITIONS = {
 
 const SHORTCUT_GROUPS = [
   {
-    title: '查找与导航',
-    description: '在文档、侧栏和设置之间导航。',
+    labelKey: 'shortcut.group.navigation',
     keys: ['commandPalette', 'find', 'replace', 'toggleSidebar', 'openSettings'],
   },
   {
-    title: '文本格式',
-    description: '对选中文本应用 Markdown 格式。',
+    labelKey: 'shortcut.group.format',
     keys: ['bold', 'italic', 'strike', 'inlineCode', 'highlight', 'link'],
   },
   {
-    title: '块与列表',
-    description: '调整当前块或插入新的 Markdown 结构。',
+    labelKey: 'shortcut.group.block',
     keys: [
       'codeBlock',
       'quote',
@@ -119,8 +116,7 @@ const SHORTCUT_GROUPS = [
     ],
   },
   {
-    title: '编辑器操作',
-    description: '保存、源码模式和编辑历史。',
+    labelKey: 'shortcut.group.editor',
     keys: ['save', 'toggleSource', 'undo', 'redo'],
   },
 ];
@@ -324,6 +320,20 @@ function displayShortcut(shortcut) {
     .replace(/\bCmd\b/g, 'Command')
     .replace(/\bCtrl\b/g, 'Control')
     .replace(/\bOption\b/g, 'Option');
+}
+
+function shortcutKeyParts(shortcut) {
+  return String(shortcut || '')
+    .split('+')
+    .map(part => displayShortcut(part.trim()))
+    .filter(Boolean);
+}
+
+function renderKeycapGroup(button, shortcut) {
+  button.innerHTML = shortcutKeyParts(shortcut)
+    .map(part => `<span class="settings-keycap">${escapeAttribute(part)}</span>`)
+    .join('');
+  button.setAttribute('aria-label', displayShortcut(shortcut));
 }
 
 function matchesShortcut(event, shortcut) {
@@ -959,27 +969,35 @@ export function createSettingsModule({
         const label = t(`shortcut.${shortcutKey}.label`);
         const description = t(`shortcut.${shortcutKey}.desc`);
         const changed = displayShortcut(current) !== displayShortcut(definition.default);
+        const parts = shortcutKeyParts(current);
         return settingRow({
           label,
           control: `
             <div class="settings-shortcut-control">
-              <button class="settings-keycap" type="button" data-shortcut="${shortcutKey}">${escapeAttribute(displayShortcut(current))}</button>
+              <button class="settings-keycap-group" type="button" data-shortcut="${shortcutKey}" aria-label="${escapeAttribute(displayShortcut(current))}">
+                ${parts.map(part => `<span class="settings-keycap">${escapeAttribute(part)}</span>`).join('')}
+              </button>
               <button class="settings-shortcut-reset" type="button" data-reset-shortcut="${shortcutKey}" ${changed ? '' : 'hidden'}>${t('settings.shortcuts.reset')}</button>
             </div>
           `,
           search: `${shortcutKey} ${label} ${description}`,
         });
       };
-      const shortcutKeys = SHORTCUT_GROUPS.flatMap(group => group.keys);
+      const groupSections = SHORTCUT_GROUPS.map(group => `
+        <section class="settings-section">
+          <header class="settings-section-head">
+            <h3 class="settings-section-title">${escapeAttribute(t(group.labelKey))}</h3>
+          </header>
+          <div class="settings-section-body">
+            ${group.keys.map(shortcutRow).join('')}
+          </div>
+        </section>
+      `).join('');
       return `
         <header class="settings-page-intro settings-shortcut-intro">
           <h1>${t('settings.shortcuts.title')}</h1>
         </header>
-        <section class="settings-section settings-shortcut-section">
-          <div class="settings-section-body">
-            ${shortcutKeys.map(shortcutRow).join('')}
-          </div>
-        </section>
+        ${groupSections}
       `;
     }
 
@@ -1833,7 +1851,7 @@ export function createSettingsModule({
         if (!defaultValue) return;
         currentSettings.shortcuts[shortcutKey] = defaultValue;
         const control = app.querySelector(`[data-shortcut="${shortcutKey}"]`);
-        if (control) control.textContent = displayShortcut(defaultValue);
+        if (control) renderKeycapGroup(control, defaultValue);
         syncShortcutReset(shortcutKey);
         scheduleSave(status);
         return;
@@ -1842,12 +1860,14 @@ export function createSettingsModule({
       const shortcut = event.target.closest('[data-shortcut]');
       if (shortcut) {
         cancelShortcutCapture?.();
+        shortcut.classList.add('is-capturing');
         shortcut.textContent = t('settings.shortcuts.press');
         const capture = keyEvent => {
           if (keyEvent.key === 'Escape') {
             keyEvent.preventDefault();
             keyEvent.stopPropagation();
-            shortcut.textContent = displayShortcut(currentSettings.shortcuts[shortcut.dataset.shortcut] || '');
+            shortcut.classList.remove('is-capturing');
+            renderKeycapGroup(shortcut, currentSettings.shortcuts[shortcut.dataset.shortcut] || '');
             document.removeEventListener('keydown', capture, true);
             cancelShortcutCapture = null;
             return;
@@ -1857,7 +1877,8 @@ export function createSettingsModule({
           keyEvent.stopPropagation();
           const value = formatShortcut(keyEvent);
           currentSettings.shortcuts[shortcut.dataset.shortcut] = value;
-          shortcut.textContent = displayShortcut(value);
+          shortcut.classList.remove('is-capturing');
+          renderKeycapGroup(shortcut, value);
           syncShortcutReset(shortcut.dataset.shortcut);
           scheduleSave(status);
           document.removeEventListener('keydown', capture, true);
