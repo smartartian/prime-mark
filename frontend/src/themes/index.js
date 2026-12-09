@@ -24,6 +24,8 @@ const THEME_TOKEN_MAP = {
   accentSoft: '--accent-soft',
   error: '--error',
   success: '--success',
+  warning: '--warning',
+  warningSoft: '--warning-soft',
 };
 
 const REQUIRED_TOKENS = ['bgPage', 'surface', 'foreground', 'heading', 'border', 'primary'];

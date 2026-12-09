@@ -34,6 +34,8 @@
   --accent-soft: rgba(92,137,242,0.10);
   --error: #e85c5c;
   --success: #5ca85c;
+  --warning: #b7791f;
+  --warning-soft: rgba(183,121,31,0.12);
 
   --font-sans: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
   --font-serif: 'Georgia', 'Songti SC', serif;

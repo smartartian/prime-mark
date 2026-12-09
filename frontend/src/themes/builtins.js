@@ -22,6 +22,8 @@ const paperLight = {
   accentSoft: 'rgba(92,137,242,0.10)',
   error: '#e85c5c',
   success: '#5ca85c',
+  warning: '#b7791f',
+  warningSoft: 'rgba(183,121,31,0.12)',
 };
 
 const paperDark = {
@@ -48,6 +50,8 @@ const paperDark = {
   accentSoft: 'rgba(121,160,255,0.14)',
   error: '#ff7b7b',
   success: '#72c982',
+  warning: '#e0b77d',
+  warningSoft: 'rgba(224,183,125,0.14)',
 };
 
 const sepiaLight = {
@@ -74,6 +78,8 @@ const sepiaLight = {
   accent: '#9a6b2f',
   accentSoft: 'rgba(154,107,47,0.12)',
   success: '#6c8c51',
+  warning: '#8a5a12',
+  warningSoft: 'rgba(138,90,18,0.12)',
 };
 
 const sepiaDark = {
@@ -100,6 +106,8 @@ const sepiaDark = {
   accent: '#d1a66b',
   accentSoft: 'rgba(209,166,107,0.15)',
   success: '#8fb27a',
+  warning: '#d1a66b',
+  warningSoft: 'rgba(209,166,107,0.15)',
 };
 
 const graphiteLight = {
@@ -124,6 +132,8 @@ const graphiteLight = {
   accent: '#3f474e',
   accentSoft: 'rgba(63,71,78,0.10)',
   success: '#5f8b67',
+  warning: '#9a6a1c',
+  warningSoft: 'rgba(154,106,28,0.12)',
 };
 
 const graphiteDark = {
@@ -148,6 +158,8 @@ const graphiteDark = {
   accent: '#aeb7bf',
   accentSoft: 'rgba(174,183,191,0.14)',
   success: '#87b08e',
+  warning: '#c9a866',
+  warningSoft: 'rgba(201,168,102,0.15)',
 };
 
 const oceanLight = {
@@ -174,6 +186,8 @@ const oceanLight = {
   accent: '#247096',
   accentSoft: 'rgba(36,112,150,0.11)',
   success: '#4c8a70',
+  warning: '#a06a1a',
+  warningSoft: 'rgba(160,106,26,0.12)',
 };
 
 const oceanDark = {
@@ -200,6 +214,8 @@ const oceanDark = {
   accent: '#76c3e4',
   accentSoft: 'rgba(118,195,228,0.15)',
   success: '#7bc09d',
+  warning: '#c9a866',
+  warningSoft: 'rgba(201,168,102,0.15)',
 };
 
 const BUILTIN_THEMES = [
