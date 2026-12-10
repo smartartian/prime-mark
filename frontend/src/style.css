@@ -328,10 +328,10 @@ select,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  color: var(--foreground);
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--fg-2);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--easing-standard);
   border: none;
@@ -339,13 +339,16 @@ select,
   width: 100%;
   text-align: left;
 }
-.export-item:hover {
-  background: var(--sidebar-item-hover);
+.export-item:hover,
+.export-item:focus-visible {
+  background: var(--accent-soft);
+  color: var(--fg-1);
+  outline: none;
 }
 .export-item svg {
-  width: 14px;
-  height: 14px;
-  opacity: 0.6;
+  width: 13px;
+  height: 13px;
+  color: var(--fg-4);
   flex-shrink: 0;
 }
 
@@ -1089,36 +1092,6 @@ select,
 .panel-resizer:active {
   background: var(--primary);
   opacity: 0.6;
-}
-/* 侧栏底部（设置按钮等） */
-.sidebar-footer {
-  flex-shrink: 0;
-  padding: 6px 8px;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-}
-.sidebar-footer-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-sm);
-  color: var(--fg-secondary);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-  transition: background var(--duration-fast) var(--easing-standard),
-              color var(--duration-fast) var(--easing-standard);
-}
-.sidebar-footer-btn:hover {
-  background: var(--hover-bg);
-  color: var(--foreground);
-}
-.sidebar-footer-btn svg {
-  flex-shrink: 0;
 }
 .file-tree-header {
   height: var(--size-nav, 80px);
@@ -4728,11 +4701,14 @@ html[data-reduced-motion='true'] *::after {
   left: 50%;
   bottom: 28px;
   max-width: min(440px, calc(100vw - 32px));
-  padding: 10px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 9px;
-  color: var(--fg-2);
-  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--bg-page);
+  background: color-mix(in srgb, var(--fg-1) 92%, transparent);
   box-shadow: var(--shadow-1);
   font-size: 12px;
   line-height: 1.5;
@@ -4748,9 +4724,8 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .app-toast.is-error {
-  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
-  color: var(--error);
-  background: color-mix(in srgb, var(--error) 7%, var(--surface));
+  color: #fff;
+  background: color-mix(in srgb, var(--error) 92%, transparent);
 }
 
 .export-render-root {
@@ -5584,10 +5559,26 @@ html[data-reduced-motion='true'] *::after {
 
 .workspace-nav-footer {
   margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--divider);
+  padding: 10px 12px;
+  border-top: 1px solid var(--line-1);
   border-bottom: 0;
-  background: var(--surface);
+  background: transparent;
+}
+
+.editor-sidebar-panel .workspace-nav-footer .workspace-nav-item {
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.editor-sidebar-panel .workspace-nav-footer .workspace-nav-item:hover {
+  border: 0;
+  background: var(--surface-sunken);
+  color: var(--fg-1);
 }
 
 .workspace-nav-item {
@@ -5677,17 +5668,16 @@ html[data-reduced-motion='true'] *::after {
 }
 
 .editor-sidebar-panel .sidebar-icon {
-  width: 30px;
-  height: 30px;
-  border: 1px solid transparent;
+  width: 28px;
+  height: 28px;
+  border: 0;
   border-radius: 7px;
   color: var(--fg-4);
 }
 
 .editor-sidebar-panel .sidebar-icon:hover {
   color: var(--fg-1);
-  border-color: var(--line-2);
-  background: var(--surface);
+  background: var(--hover-bg);
 }
 
 .editor-sidebar-panel .sidebar-section-title {
@@ -5877,26 +5867,38 @@ html[data-reduced-motion='true'] *::after {
 
 .file-tree-context-item {
   width: 100%;
-  min-height: 34px;
-  padding: 0 9px;
+  padding: 7px 12px;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   border: 0;
   border-radius: 6px;
-  color: var(--fg-3);
+  color: var(--fg-2);
   background: transparent;
   font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
 
-.file-tree-context-item:hover {
+.file-tree-context-item:hover,
+.file-tree-context-item:focus-visible {
   color: var(--fg-1);
-  background: var(--surface-sunken);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.file-tree-context-item svg {
+  width: 13px;
+  height: 13px;
+  color: var(--fg-4);
+  flex-shrink: 0;
 }
 
 .file-tree-context-item.is-danger {
+  color: var(--error);
+}
+
+.file-tree-context-item.is-danger svg {
   color: var(--error);
 }
 
@@ -6032,24 +6034,6 @@ html[data-reduced-motion='true'] *::after {
   color: var(--fg-4);
   text-align: center;
   line-height: 1.7;
-}
-
-.editor-sidebar-panel .sidebar-footer {
-  padding: 8px;
-  border-top: 1px solid var(--line-1);
-  background: var(--surface-sunken);
-}
-
-.editor-sidebar-panel .sidebar-footer-btn {
-  height: 34px;
-  padding: 0 9px;
-  border-radius: 7px;
-  color: var(--fg-2);
-}
-
-.editor-sidebar-panel .sidebar-footer-btn:hover {
-  color: var(--fg-1);
-  background: var(--surface-sunken);
 }
 
 .editor-sidebar-panel .outline-item {
@@ -6772,8 +6756,7 @@ html[data-reduced-motion='true'] *::after {
   color: var(--sidebar-text);
 }
 
-.editor-sidebar-panel .workspace-nav-item:hover,
-.editor-sidebar-panel .sidebar-icon:hover {
+.editor-sidebar-panel .workspace-nav-item:hover {
   color: var(--fg-heading);
   background: var(--sidebar-item-hover);
 }
@@ -8410,14 +8393,18 @@ html.is-printing #print-document {
 }
 
 .command-palette-input {
-  height: 46px;
-  padding: 0 16px;
+  width: 100%;
+  padding: 12px 16px;
   border: 0;
-  border-bottom: 1px solid var(--border, var(--line-1));
+  border-bottom: 1px solid var(--line-1);
   background: transparent;
   color: var(--foreground, var(--fg-1));
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  outline: none;
+}
+
+.command-palette-input:focus-visible {
   outline: none;
 }
 
@@ -8451,16 +8438,16 @@ html.is-printing #print-document {
 
 .command-palette-item.is-active {
   background: var(--accent-soft, #eef3ff);
-  color: var(--primary, #2f63d8);
+  color: var(--fg-1);
 }
 
 .command-palette-key {
   flex-shrink: 0;
   padding: 1px 6px;
-  border: 1px solid var(--border, var(--border));
+  border: 0;
   border-radius: 5px;
-  color: var(--muted-foreground, var(--fg-4));
-  font-family: inherit;
+  color: var(--fg-4);
+  font-family: var(--font-mono, inherit);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -8698,7 +8685,6 @@ html.is-printing #print-document {
 [data-glass="on"] .command-palette-panel,
 [data-glass="on"] .export-dropdown,
 [data-glass="on"] .file-tree-context-menu,
-[data-glass="on"] .app-toast,
 [data-glass="on"] .word-stats-panel {
   position: relative;
   background: var(--glass-fill);
@@ -8717,7 +8703,6 @@ html.is-printing #print-document {
 [data-glass="on"] .command-palette-panel::before,
 [data-glass="on"] .export-dropdown::before,
 [data-glass="on"] .file-tree-context-menu::before,
-[data-glass="on"] .app-toast::before,
 [data-glass="on"] .word-stats-panel::before {
   content: '';
   position: absolute;
@@ -8736,7 +8721,6 @@ html.is-printing #print-document {
 [data-glass="on"] .command-palette-panel::after,
 [data-glass="on"] .export-dropdown::after,
 [data-glass="on"] .file-tree-context-menu::after,
-[data-glass="on"] .app-toast::after,
 [data-glass="on"] .word-stats-panel::after {
   content: '';
   position: absolute;
@@ -8757,7 +8741,6 @@ html.is-printing #print-document {
 [data-glass="on"] .command-palette-panel > *,
 [data-glass="on"] .export-dropdown > *,
 [data-glass="on"] .file-tree-context-menu > *,
-[data-glass="on"] .app-toast > *,
 [data-glass="on"] .word-stats-panel > * {
   position: relative;
   z-index: 1;
@@ -8782,7 +8765,6 @@ html.is-printing #print-document {
   [data-glass="on"] .command-palette-panel,
   [data-glass="on"] .export-dropdown,
   [data-glass="on"] .file-tree-context-menu,
-  [data-glass="on"] .app-toast,
   [data-glass="on"] .word-stats-panel {
     background: var(--surface);
   }
@@ -8797,7 +8779,6 @@ html.is-printing #print-document {
   [data-glass="on"] .command-palette-panel,
   [data-glass="on"] .export-dropdown,
   [data-glass="on"] .file-tree-context-menu,
-  [data-glass="on"] .app-toast,
   [data-glass="on"] .word-stats-panel {
     background: var(--surface);
     -webkit-backdrop-filter: none;
@@ -9145,42 +9126,46 @@ html[data-glass="on"] .home-file-panel {
   background: color-mix(in srgb, var(--surface) 62%, transparent);
 }
 
-/* 侧栏顶部的「文件 / 大纲」从实心胶囊改成朴素页签：
-   无底色、无边框，选中只靠字重 + 主色下划线 */
+/* 侧栏顶部「文件 / 大纲」：灰底胶囊分段，选中为白底轻投影（对齐原型 .sb-nav） */
 .editor-sidebar-panel .workspace-nav-primary {
-  padding: 8px 12px 0;
-  gap: 4px;
-  border-bottom: 1px solid var(--line-1);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  margin: 8px 12px 0;
+  border-bottom: 0;
+  border-radius: 7px;
+  background: var(--surface-sunken);
 }
 
 .editor-sidebar-panel .workspace-nav-primary .workspace-nav-item {
-  min-height: 30px;
-  padding: 0 6px 8px;
-  justify-content: flex-start;
+  flex: 1;
+  min-height: 26px;
+  padding: 5px 0;
+  justify-content: center;
+  gap: 5px;
   border: 0;
-  border-radius: 0;
+  border-radius: 5px;
   background: transparent;
-  box-shadow: inset 0 -2px 0 transparent;
-  color: var(--fg-4);
-  font-size: 12.5px;
+  color: var(--fg-3);
+  font-size: 11px;
   font-weight: 500;
 }
 
 .editor-sidebar-panel .workspace-nav-primary .workspace-nav-item:hover {
   border: 0;
-  background: transparent;
+  background: color-mix(in srgb, var(--fg-1) 5%, transparent);
   color: var(--fg-1);
 }
 
 .editor-sidebar-panel .workspace-nav-primary .workspace-nav-item.active {
-  background: transparent;
+  background: var(--surface);
   color: var(--fg-1);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
 }
 
 .editor-sidebar-panel .workspace-nav-primary .workspace-nav-item.active svg {
-  color: var(--primary);
+  color: var(--fg-1);
 }
 
 /* 双层标题（FILES + 文件目录）只留中文那个 */

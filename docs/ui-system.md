@@ -143,7 +143,7 @@
 .shell-panel > *, .overlay-card > * { position: relative; z-index: 1; }
 ```
 
-浮层（命令面板卡片 / 导出下拉 / 右键菜单 / toast / 字数弹板）模糊取 `blur(var(--glass-blur) * 1.2)`、阴影 `--shadow-1`；命令面板的压暗遮罩保持纯 scrim，玻璃只挂在 `.command-palette-panel` 卡片上。
+浮层（命令面板卡片 / 导出下拉 / 右键菜单 / 字数弹板）模糊取 `blur(var(--glass-blur) * 1.2)`、阴影 `--shadow-1`；命令面板的压暗遮罩保持纯 scrim，玻璃只挂在 `.command-palette-panel` 卡片上。Toast 是不透明深色药丸（`--fg-1` 92% 底、`--bg-page` 字、全圆角，error 走 `--error` 92% 白字），不挂玻璃材质与高光/噪点。
 
 运行时由设置面板直接改 `document.documentElement.style.setProperty('--glass-blur', v + 'px')`，无需重建 DOM；`mode: native` 时通过 Tauri command 调原生材质，并把 `--glass-fill` 压到 30% 以下。
 
@@ -228,4 +228,5 @@
 | 补注册缺失 lucide 图标 | 已落 | `icons.js` 补入 `Target`（专注模式）、`AlignCenter`（打字机）、`Lock`（只读）、`ChevronUp`（折叠箭头）；消除控制台 `icon name was not found` 缺图标告警，视图模式下拉三图标实机渲染正常，测试 299 全绿、构建通过 |
 | 快捷键分组与键帽、历史空态对齐原型 | 已落 | 快捷键页按「查找与导航 / 文本格式 / 块与列表 / 编辑器操作」四组渲染分组标题（`shortcut.group.*` 中英文案）；键帽由单个合成 chip 拆为外层录制按钮 + 多个独立 `.settings-keycap` span（等宽 11px、padding 3px 9px、底边线 2px、radius 5px、按内容自适应），录制/取消/重置路径重建键帽 span 并切 `.is-capturing`；版本历史无 docKey 时不再只弹 toast，仍打开双栏模态展示空态，清空/恢复按钮禁用。清理旧单键按钮遗留的 `min-width:92px` 等规则与不再引用的 `history.needSaved` 文案。测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
 | 玻璃补齐对照原型 | 已落 | 三处差距收口：①噪点此前定义在未被引用的 `.glass-grain::after`，现挂到外壳条与浮层卡片的 `::after`，noise 滑杆真正生效；②顶部单条 `inset 0 1px 0` 高光线换成上白下透渐变 sheen（`::before`，42% 透明）；③瞬时浮层底色由 `tint+18%`（80%）回到与外壳同一 `--glass-fill`（62% 标准档）。命令面板玻璃目标从压暗遮罩 `.command-palette` 修正到卡片 `.command-palette-panel`，遮罩保持 28% 暗层 + 2px 模糊；删除死类 `.glass-grain`。亮/暗色实机复核，测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
+| 通用控件形制整体对齐原型（路线 A 维持自研） | 已落 | 不引入第三方组件库，对照 `ui-prototype.html` 收敛通用控件：①命令面板输入框去 46px 固定高与全局 2px 主色焦点环，改 12/16 padding、13px、only 底发丝线；②选中项文字由主色蓝回 `--fg-1`（软蓝底保留），键帽去边框、等宽 11px `--fg-4`；③侧栏主导航由蓝色下划线页签改为灰底胶囊分段（track `--surface-sunken`/7px/2px padding，选中白底 + 轻投影 + 600 `--fg-1`）；④底部设置行背景转透明贯通玻璃，item 32px/7px/500；⑤导出下拉与右键菜单项统一 7px 12px/6px/12px/`--fg-2`，hover 软蓝底 + `--fg-1`，图标 13px `--fg-4`，危险项走 `--error`；菜单内 `:focus-visible` 去蓝环、以软底表达选中；⑥侧栏图标按钮 28px/去边框/7px；⑦清理无 JS/HTML 引用的死类 `.sidebar-footer` / `.sidebar-footer-btn` 两处重复覆盖。主按钮沿用 `--primary` 蓝 CTA（未跟随原型深色实心）；Toast 经预览实测对比后采用原型深色药丸：`--fg-1` 92% 底 / `--bg-page` 自适应字色 / 全圆角，error 走 `--error` 92% 白字，已移出玻璃浮层清单（不挂玻璃填充、高光、噪点与回落实色）。测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
 
