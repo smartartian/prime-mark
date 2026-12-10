@@ -1957,9 +1957,9 @@ select,
   transition: all var(--duration-fast) var(--easing-standard);
 }
 .sidebar-search:focus-within {
-  background: var(--hover-bg);
+  background: var(--surface);
   border-color: var(--primary);
-  box-shadow: var(--ring-accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .sidebar-search svg {
   flex-shrink: 0;
@@ -1972,6 +1972,10 @@ select,
   background: transparent;
   font-size: 12px;
   color: var(--foreground);
+  outline: none;
+}
+
+.sidebar-search-input:focus-visible {
   outline: none;
 }
 .sidebar-search-input::placeholder {
@@ -3227,7 +3231,8 @@ html[data-reduced-motion='true'] *::after {
 
 .settings-sidebar-search:focus-within {
   background: var(--surface);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .settings-sidebar-search svg {
@@ -5698,6 +5703,12 @@ html[data-reduced-motion='true'] *::after {
   background: var(--surface);
 }
 
+.editor-sidebar-panel .sidebar-search:focus-within {
+  background: var(--surface);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 .editor-sidebar-panel .file-tree-nav,
 .editor-sidebar-panel .file-tree-outline {
   padding: 0 8px 8px;
@@ -7408,7 +7419,6 @@ select:focus:not(:focus-visible) {
 }
 
 button:focus-visible,
-input:focus-visible,
 select:focus-visible,
 [role="button"]:focus-visible {
   outline: 2px solid var(--primary);
@@ -7900,11 +7910,6 @@ select:focus-visible,
   border: 1px solid var(--line-1);
   border-radius: var(--r-1);
   background: transparent;
-}
-
-.settings-sidebar-search:focus-within {
-  background: var(--surface);
-  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .settings-header-tabs {
@@ -9325,7 +9330,7 @@ html[data-density="compact"] .home-recent-row {
 
 .settings-search:focus-within,
 .settings-sidebar-search:focus-within {
-  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  border-color: var(--primary);
 }
 
 
