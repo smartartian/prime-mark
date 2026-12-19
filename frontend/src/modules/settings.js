@@ -8,7 +8,6 @@ import {
   resolveThemeSelection,
   THEME_TOKEN_MAP,
   themeBaseDisplayName,
-  themeDescription,
   themeDisplayName,
 } from '../themes/index.js';
 import {
@@ -22,7 +21,7 @@ import {
   LOGO_TILE_CORNER_RATIO,
   normalizeApplicationIconContentRatio,
 } from '../ui/brand.js';
-import { hostLabel, onEvent } from '../services/platform.js';
+import { emitEvent, hostLabel, onEvent, supportsNativeMaterial } from '../services/platform.js';
 import {
   applyGlass,
   clampGlass,
@@ -137,9 +136,9 @@ const DEFAULT_SETTINGS = {
     editorFont: FONT_FAMILIES[0].value,
     printFont: PRINT_FONT_FAMILIES[0].value,
     codeFont: FONT_FAMILIES[3].value,
-    fontSize: 18,
-    lineHeight: 1.8,
-    contentWidth: 85,
+    fontSize: 17,
+    lineHeight: 1.9,
+    contentWidth: 100,
     logo: DEFAULT_LOGO_ID,
     density: 'comfortable',
     reducedMotion: false,
@@ -178,6 +177,7 @@ const CATEGORIES = [
   { key: 'system', labelKey: 'settings.categories.system', descriptionKey: 'settings.categories.system.desc', icon: 'sliders-horizontal' },
   { key: 'shortcuts', labelKey: 'settings.categories.shortcuts', descriptionKey: 'settings.categories.shortcuts.desc', icon: 'keyboard' },
   { key: 'appearance', labelKey: 'settings.categories.appearance', descriptionKey: 'settings.categories.appearance.desc', icon: 'palette' },
+  { key: 'material', labelKey: 'settings.categories.material', descriptionKey: 'settings.categories.material.desc', icon: 'layers' },
   { key: 'plugins', labelKey: 'settings.categories.plugins', descriptionKey: 'settings.categories.plugins.desc', icon: 'puzzle' },
 ];
 
@@ -394,11 +394,16 @@ export function createSettingsModule({
   let currentSettings = clone(DEFAULT_SETTINGS);
   let saveTimer = null;
   let systemThemeQuery = null;
+  // 设置跑在独立窗口里时，改完要广播给其它窗口：主窗口的主题/材质/字体全在这条链上。
+  let standaloneWindow = false;
+  let settingsNotifyTimer = 0;
   let pluginRuntime = null;
   let themeRegistry = createThemeRegistry();
   let themeVariantTarget = 'light';
   let appliedLogoID = '';
   let applicationIconRequestID = 0;
+  // 原生材质只在档位变化时调一次 Rust，拖滑杆不重复过桥。
+  let appliedNativeMaterial = '';
 
   function migrateStoredSettings(settings, stored) {
     const next = mergeSettings(settings);
@@ -653,6 +658,18 @@ export function createSettingsModule({
     window.addEventListener('focus', () => html.removeAttribute('data-glass-unfocused'));
   }
 
+  // 原生材质只在 macOS 桌面版存在；档位没变就不重复过桥。
+  function syncNativeMaterial(glass) {
+    if (!supportsNativeMaterial || typeof storage.setWindowMaterial !== 'function') return;
+    const material = glass.enabled && glass.mode === 'native' ? glass.nativeMaterial : 'off';
+    if (material === appliedNativeMaterial) return;
+    appliedNativeMaterial = material;
+    Promise.resolve(storage.setWindowMaterial(material)).catch(() => {
+      // 失败后清掉缓存，下次改设置还能再试。
+      appliedNativeMaterial = '';
+    });
+  }
+
   function applySettings(settings = currentSettings) {
     currentSettings = mergeSettings(settings);
     const appearance = currentSettings.appearance;
@@ -679,7 +696,11 @@ export function createSettingsModule({
     html.style.setProperty('--editor-font-size', `${appearance.fontSize}px`);
     html.style.setProperty('--editor-line-height', String(appearance.lineHeight));
     html.style.setProperty('--editor-content-width', `${appearance.contentWidth}%`);
-    applyGlass(appearance.glass, html);
+    const effectiveGlass = supportsNativeMaterial
+      ? appearance.glass
+      : { ...appearance.glass, mode: 'simulated' };
+    applyGlass(effectiveGlass, html);
+    syncNativeMaterial(effectiveGlass);
     bindGlassFocus(html);
     html.style.fontFamily = appearance.uiFont;
     const systemThemeNote = document.querySelector('[data-theme-system-note]');
@@ -700,6 +721,14 @@ export function createSettingsModule({
       systemThemeQuery.addEventListener?.('change', () => {
         if (currentSettings.appearance.themeMode === 'system') applySettings(currentSettings);
       });
+    }
+
+    // 独立窗口里改设置，其它窗口得跟着变；拖滑杆会连发，压成一次 150ms 的广播。
+    if (standaloneWindow) {
+      clearTimeout(settingsNotifyTimer);
+      settingsNotifyTimer = setTimeout(() => {
+        void emitEvent('settings:changed', {});
+      }, 150);
     }
   }
 
@@ -791,6 +820,21 @@ export function createSettingsModule({
     `;
   }
 
+  // 玻璃的枚举项（纹理 / 模式 / 原生档位）走同一套分段控件，点击由统一处理器落到 clampGlass。
+  function glassSegmented(field, options, value, disabled = false) {
+    return `
+      <div class="settings-segmented" role="group">
+        ${options.map(option => `
+          <button class="settings-segmented-option ${option.value === value ? 'active' : ''}"
+            type="button" data-glass-select="${field}" data-value="${option.value}"
+            aria-pressed="${option.value === value}" ${disabled ? 'disabled' : ''}>
+            ${t(option.labelKey)}
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+
   function textControl(path, value, placeholder = '') {
     return `
       <input class="settings-text-input" type="text"
@@ -799,29 +843,6 @@ export function createSettingsModule({
         placeholder="${escapeAttribute(placeholder)}"
         spellcheck="false" autocomplete="off">
     `;
-  }
-
-  function renderThemeCards(settings, variant) {
-    const selectedThemeId = variant === 'light'
-      ? settings.appearance.lightThemeId
-      : settings.appearance.darkThemeId;
-    return themeRegistry.listByVariant(variant).map(theme => {
-      const tokens = theme.tokens;
-      return `
-      <button class="settings-theme-card ${theme.id === selectedThemeId ? 'active' : ''}"
-        data-theme-id="${theme.id}" data-theme-variant="${theme.variant}" type="button"
-        title="${escapeAttribute(themeDescription(theme, getLanguage()))}"
-        aria-pressed="${String(theme.id === selectedThemeId)}">
-        <i class="theme-swatch" style="background:${tokens.surface};border-color:${tokens.border}"></i>
-        <span class="theme-card-title-row">
-          <span class="theme-card-label">${escapeAttribute(themeDisplayName(theme, getLanguage()))}</span>
-          ${theme.id === selectedThemeId
-            ? `<span class="theme-card-current">${t('settings.theme.currentBadge')}</span>`
-            : ''}
-        </span>
-      </button>
-    `;
-    }).join('');
   }
 
   function renderThemeModeButtons(settings) {
@@ -836,20 +857,6 @@ export function createSettingsModule({
         ${t(mode.labelKey)}
       </button>
     `).join('');
-  }
-
-  function renderThemeVariantTabs(activeVariant) {
-    return `
-      <div class="theme-variant-tabs" role="tablist" aria-label="${escapeAttribute(t('settings.theme.variantTarget.title'))}">
-        ${['light', 'dark'].map(variant => `
-          <button class="theme-variant-tab ${activeVariant === variant ? 'active' : ''}"
-            type="button" data-theme-variant-target="${variant}" role="tab"
-            aria-selected="${String(activeVariant === variant)}">
-            ${t(variant === 'light' ? 'settings.theme.lightThemes' : 'settings.theme.darkThemes')}
-          </button>
-        `).join('')}
-      </div>
-    `;
   }
 
   function renderCustomThemeManagement() {
@@ -867,91 +874,58 @@ export function createSettingsModule({
     `;
   }
 
-  function renderThemeWorkbench(settings) {
-    const selection = resolveThemeSelection(themeRegistry, settings.appearance);
-    const activeVariant = settings.appearance.themeMode === 'system'
-      ? themeVariantTarget
-      : settings.appearance.themeMode;
-    const lightTheme = themeRegistry.get(settings.appearance.lightThemeId);
-    const darkTheme = themeRegistry.get(settings.appearance.darkThemeId);
-    const modeLabel = t(selection.themeMode === 'system'
-      ? 'settings.theme.mode.system'
-      : selection.themeMode === 'dark'
-        ? 'settings.theme.mode.dark'
-        : 'settings.theme.mode.light');
-    const variantLabel = t(selection.variant === 'dark'
-      ? 'settings.theme.preview.dark'
-      : 'settings.theme.preview.light');
+  function renderThemeModeSection(settings) {
+    const themeOptions = variant => themeRegistry.listByVariant(variant).map(theme => ({
+      value: theme.id,
+      label: themeDisplayName(theme, getLanguage())
+        + (theme.source === 'user' ? ` · ${t('settings.theme.customBadge')}` : ''),
+    }));
     return `
-      <section class="theme-workbench">
-        <header class="theme-workbench-head">
-          <div>
-            <span class="settings-section-title">
-              ${t('settings.theme.workbench.title')}
-            </span>
-          </div>
-          <div class="theme-mode-control">
-            <span>${t('settings.theme.mode.title')}</span>
-            <div class="settings-segmented" role="group" data-setting-path="appearance.themeMode" data-setting-type="segmented"
-              aria-label="${escapeAttribute(t('settings.theme.mode.title'))}">
-              ${renderThemeModeButtons(settings)}
+      <section class="settings-section theme-mode-section">
+        <div class="settings-section-head theme-mode-head">
+          <div class="settings-section-title">${t('settings.theme.mode.title')}</div>
+          <details class="theme-menu">
+            <summary class="theme-menu-trigger" title="${escapeAttribute(t('settings.theme.manage'))}"
+              aria-label="${escapeAttribute(t('settings.theme.manage'))}">
+              <svg data-lucide="more-horizontal" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
+            </summary>
+            <div class="theme-menu-panel">
+              <button type="button" data-action="import-theme">${t('settings.theme.import')}</button>
+              <button type="button" data-action="duplicate-theme">${t('settings.theme.duplicate')}</button>
+              <button type="button" data-action="export-theme">${t('settings.theme.export')}</button>
+              <button type="button" data-action="open-theme-folder">${t('settings.theme.openFolder')}</button>
             </div>
-          </div>
-        </header>
-        <div class="theme-workbench-body">
-          <div class="theme-style-area">
-            <div class="theme-style-head">
-              <div>
-                <span>
-                  ${t('settings.theme.style.title')}
-                  ${infoHint(
-                    t(activeVariant === 'light'
-                      ? 'settings.theme.lightThemes.desc'
-                      : 'settings.theme.darkThemes.desc'),
-                    t('settings.theme.style.title'),
-                  )}
-                </span>
-              </div>
-              ${settings.appearance.themeMode === 'system' ? renderThemeVariantTabs(activeVariant) : ''}
-            </div>
-            <div class="settings-theme-list">${renderThemeCards(settings, activeVariant)}</div>
-          </div>
+          </details>
         </div>
-        <footer class="theme-workbench-footer">
-          <div class="theme-workbench-footer-grid">
-            <div class="theme-workbench-actions">
-              <span class="theme-workbench-section-label">${t('settings.theme.actionsTitle')}</span>
-              <div>
-                <button class="btn-secondary" type="button" data-action="import-theme">${t('settings.theme.import')}</button>
-                <button class="btn-secondary" type="button" data-action="duplicate-theme">${t('settings.theme.duplicate')}</button>
-                <button class="btn-secondary" type="button" data-action="export-theme">${t('settings.theme.export')}</button>
-                <button class="btn-secondary" type="button" data-action="open-theme-folder">${t('settings.theme.openFolder')}</button>
+        <div class="settings-section-body">
+          ${settingRow({
+            label: t('settings.theme.applyMode'),
+            control: `
+              <div class="settings-segmented" role="group" data-setting-path="appearance.themeMode" data-setting-type="segmented"
+                aria-label="${escapeAttribute(t('settings.theme.applyMode'))}">
+                ${renderThemeModeButtons(settings)}
               </div>
-            </div>
-            <div class="theme-workbench-status">
-              <span class="theme-workbench-section-label">${t('settings.theme.statusTitle')}</span>
-              <div class="theme-selection-status-list">
-                <span class="${selection.variant === 'light' ? 'active' : ''}">
-                  <em>${t('settings.theme.light')}</em>
-                  <strong>${escapeAttribute(themeDisplayName(lightTheme, getLanguage()))}</strong>
-                </span>
-                <span class="${selection.variant === 'dark' ? 'active' : ''}">
-                  <em>${t('settings.theme.dark')}</em>
-                  <strong>${escapeAttribute(themeDisplayName(darkTheme, getLanguage()))}</strong>
-                </span>
-              </div>
-              <span class="theme-current-summary">${modeLabel} · ${variantLabel}</span>
-              <span data-theme-directory>${t('settings.theme.directoryHint')}</span>
-            </div>
-          </div>
-          ${renderCustomThemeManagement()}
-          ${themeRegistry.errors.length ? `
-            <details class="settings-theme-errors">
-              <summary>${t('settings.theme.errorsSummary', { count: themeRegistry.errors.length })}</summary>
-              ${themeRegistry.errors.map(error => `<span>${escapeAttribute(error.id)}: ${escapeAttribute(error.message)}</span>`).join('')}
-            </details>
-          ` : ''}
-        </footer>
+            `,
+            search: 'theme mode appearance 主题 模式 外观 跟随系统 浅色 深色',
+          })}
+          ${settingRow({
+            label: t('settings.theme.lightThemes'),
+            control: selectControl('appearance.lightThemeId', settings.appearance.lightThemeId, themeOptions('light')),
+            search: 'light theme 亮色 主题',
+          })}
+          ${settingRow({
+            label: t('settings.theme.darkThemes'),
+            control: selectControl('appearance.darkThemeId', settings.appearance.darkThemeId, themeOptions('dark')),
+            search: 'dark theme 暗色 主题',
+          })}
+        </div>
+        ${renderCustomThemeManagement()}
+        ${themeRegistry.errors.length ? `
+          <details class="settings-theme-errors">
+            <summary>${t('settings.theme.errorsSummary', { count: themeRegistry.errors.length })}</summary>
+            ${themeRegistry.errors.map(error => `<span>${escapeAttribute(error.id)}: ${escapeAttribute(error.message)}</span>`).join('')}
+          </details>
+        ` : ''}
       </section>
     `;
   }
@@ -1001,6 +975,128 @@ export function createSettingsModule({
       `;
     }
 
+    if (key === 'material') {
+      const glass = clampGlass(settings.appearance.glass);
+      const activePreset = matchGlassPreset(glass);
+      // 浏览器里没有原生材质：界面固定显示模拟，避免选到一扇透明的窗。
+      const displayMode = supportsNativeMaterial ? glass.mode : 'simulated';
+      return `
+        ${settingsPageHeader('MATERIAL', t('settings.glass.title'), '')}
+        <section class="material-preview-section">
+          <div class="material-preview" data-material-preview aria-hidden="true">
+            <div class="material-preview-pane">
+              <span class="material-preview-line"></span>
+              <span class="material-preview-line is-short"></span>
+              <span class="material-preview-line"></span>
+            </div>
+          </div>
+        </section>
+        ${sectionHtml(t('settings.material.section'), '', `
+          ${settingRow({
+            label: t('settings.material.enabled'),
+            control: toggleControl('appearance.glass.enabled', glass.enabled),
+            search: 'glass 玻璃 材质 透明 开关',
+          })}
+          ${settingRow({
+            label: t('settings.glass.preset'),
+            control: `
+              <div class="settings-segmented" role="group" aria-label="${escapeAttribute(t('settings.glass.preset'))}">
+                ${GLASS_PRESET_ORDER.map(presetKey => `
+                  <button class="settings-segmented-option ${activePreset === presetKey ? 'active' : ''}"
+                    type="button" data-glass-preset="${presetKey}">
+                    ${t(`settings.glass.preset.${presetKey}`)}
+                  </button>
+                `).join('')}
+              </div>
+            `,
+            search: 'preset 预设 通透 标准 磨砂',
+          })}
+          ${settingRow({
+            label: t('settings.glass.blur'),
+            description: t('settings.glass.blurDesc'),
+            control: rangeControl('appearance.glass.blur', glass.blur, GLASS_LIMITS.blur.min, GLASS_LIMITS.blur.max, 1, ' px'),
+            search: 'blur 模糊',
+          })}
+          ${settingRow({
+            label: t('settings.glass.tint'),
+            description: t('settings.glass.tintDesc'),
+            control: rangeControl('appearance.glass.tint', glass.tint, GLASS_LIMITS.tint.min, GLASS_LIMITS.tint.max, 1, ' %'),
+            search: 'tint 底色 浓度',
+          })}
+          ${settingRow({
+            label: t('settings.glass.saturate'),
+            control: rangeControl('appearance.glass.saturate', glass.saturate, GLASS_LIMITS.saturate.min, GLASS_LIMITS.saturate.max, 1, ' %'),
+            search: 'saturate 饱和',
+          })}
+          ${settingRow({
+            label: t('settings.glass.noise'),
+            control: rangeControl('appearance.glass.noise', glass.noise, GLASS_LIMITS.noise.min, GLASS_LIMITS.noise.max, 0.5, ' %'),
+            search: 'noise 噪点 颗粒',
+          })}
+        `)}
+        ${sectionHtml(t('settings.material.textureSection'), '', `
+          ${settingRow({
+            label: t('settings.glass.wash'),
+            description: t('settings.glass.washDesc'),
+            control: rangeControl('appearance.glass.wash', glass.wash, GLASS_LIMITS.wash.min, GLASS_LIMITS.wash.max, 1, ' %'),
+            search: 'wash 浓度 光晕 底纹',
+          })}
+          ${settingRow({
+            label: t('settings.glass.texture'),
+            control: glassSegmented('textureStyle', [
+              { value: 'none', labelKey: 'settings.glass.texture.none' },
+              { value: 'stripe', labelKey: 'settings.glass.texture.stripe' },
+              { value: 'dots', labelKey: 'settings.glass.texture.dots' },
+            ], glass.textureStyle),
+            search: 'texture 纹理 斜纹 点阵',
+          })}
+          ${settingRow({
+            label: t('settings.glass.textureStrength'),
+            control: rangeControl('appearance.glass.textureStrength', glass.textureStrength, GLASS_LIMITS.textureStrength.min, GLASS_LIMITS.textureStrength.max, 1, ' %'),
+            search: 'texture 纹理 强度',
+          })}
+          ${settingRow({
+            label: t('settings.glass.accent'),
+            description: t('settings.glass.accentDesc'),
+            control: rangeControl('appearance.glass.accent', glass.accent, GLASS_LIMITS.accent.min, GLASS_LIMITS.accent.max, 1, ' %'),
+            search: 'accent 主色 颜色',
+          })}
+        `)}
+        ${sectionHtml(t('settings.material.qualitySection'), '', `
+          ${settingRow({
+            label: t('settings.glass.sheen'),
+            control: rangeControl('appearance.glass.sheen', glass.sheen, GLASS_LIMITS.sheen.min, GLASS_LIMITS.sheen.max, 1, ' %'),
+            search: 'sheen 高光',
+          })}
+          ${settingRow({
+            label: t('settings.glass.stroke'),
+            control: rangeControl('appearance.glass.stroke', glass.stroke, GLASS_LIMITS.stroke.min, GLASS_LIMITS.stroke.max, 1, ' %'),
+            search: 'stroke 描边 边框',
+          })}
+        `)}
+        ${sectionHtml(t('settings.material.nativeSection'), '', `
+          ${settingRow({
+            label: t('settings.glass.mode'),
+            description: supportsNativeMaterial ? '' : t('settings.glass.nativeOnly'),
+            control: glassSegmented('mode', [
+              { value: 'simulated', labelKey: 'settings.glass.mode.simulated' },
+              { value: 'native', labelKey: 'settings.glass.mode.native' },
+            ], displayMode, !supportsNativeMaterial),
+            search: 'mode 模式 原生 模拟 native',
+          })}
+          ${displayMode === 'native' ? settingRow({
+            label: t('settings.glass.nativeMaterial'),
+            control: glassSegmented('nativeMaterial', [
+              { value: 'thin', labelKey: 'settings.glass.nativeMaterial.thin' },
+              { value: 'regular', labelKey: 'settings.glass.nativeMaterial.regular' },
+              { value: 'thick', labelKey: 'settings.glass.nativeMaterial.thick' },
+            ], glass.nativeMaterial),
+            search: 'native 原生 档位 thin regular thick',
+          }) : ''}
+        `)}
+      `;
+    }
+
     if (key === 'appearance') {
       return `
         ${settingsPageHeader(
@@ -1013,7 +1109,7 @@ export function createSettingsModule({
             <div class="settings-row-control">${logoPicker(settings.appearance.logo)}</div>
           </div>
         `)}
-        ${renderThemeWorkbench(settings)}
+        ${renderThemeModeSection(settings)}
         ${sectionHtml(t('settings.typography.title'), '', `
         ${settingRow({
           label: t('settings.typography.editorFont'),
@@ -1055,49 +1151,6 @@ export function createSettingsModule({
           search: 'density 密度 紧凑 舒适',
         })}
         `)}
-        ${sectionHtml(t('settings.glass.title'), t('settings.glass.desc'), (() => {
-          const glass = clampGlass(settings.appearance.glass);
-          const activePreset = matchGlassPreset(glass);
-          return `
-        ${settingRow({
-          label: t('settings.glass.enabled'),
-          control: toggleControl('appearance.glass.enabled', glass.enabled),
-          search: 'glass 玻璃 材质 透明',
-        })}
-        ${settingRow({
-          label: t('settings.glass.preset'),
-          control: `
-            <div class="settings-segmented" role="group" aria-label="${escapeAttribute(t('settings.glass.preset'))}">
-              ${GLASS_PRESET_ORDER.map(key => `
-                <button class="settings-segmented-option ${activePreset === key ? 'active' : ''}"
-                  type="button" data-glass-preset="${key}">
-                  ${t(`settings.glass.preset.${key}`)}
-                </button>
-              `).join('')}
-            </div>
-          `,
-          search: 'preset 预设',
-        })}
-        ${settingRow({
-          label: t('settings.glass.blur'),
-          control: rangeControl('appearance.glass.blur', glass.blur, GLASS_LIMITS.blur.min, GLASS_LIMITS.blur.max, 1, ' px'),
-          description: t('settings.glass.blurDesc'),
-        })}
-        ${settingRow({
-          label: t('settings.glass.tint'),
-          control: rangeControl('appearance.glass.tint', glass.tint, GLASS_LIMITS.tint.min, GLASS_LIMITS.tint.max, 1, ' %'),
-          description: t('settings.glass.tintDesc'),
-        })}
-        ${settingRow({
-          label: t('settings.glass.saturate'),
-          control: rangeControl('appearance.glass.saturate', glass.saturate, GLASS_LIMITS.saturate.min, GLASS_LIMITS.saturate.max, 1, ' %'),
-        })}
-        ${settingRow({
-          label: t('settings.glass.noise'),
-          control: rangeControl('appearance.glass.noise', glass.noise, GLASS_LIMITS.noise.min, GLASS_LIMITS.noise.max, 0.5, ' %'),
-        })}
-          `;
-        })())}
         ${sectionHtml(t('settings.editor.title'), '', `
         ${settingRow({
           label: t('settings.editor.autosave'),
@@ -1148,12 +1201,30 @@ export function createSettingsModule({
     `;
   }
 
-  async function openSettingsModal({ container = null, onClose = null } = {}) {
-    await loadSettings();
+  /** 独立窗口里 ✕ / Esc 就是关掉这扇窗。
+   *  走 Rust 的 window_confirm_close 而不是 JS 的 window.close()：JS 侧关窗要额外的
+   *  window 权限，而这条命令本来就在（主窗口关窗用的同一套），顺带处理好「最后一扇窗」。 */
+  async function closeSettingsWindow() {
+    try {
+      if (typeof storage.confirmClose === 'function') {
+        await storage.confirmClose();
+        return;
+      }
+    } catch (error) {
+      // 落到下面的 window.close()：浏览器里没原生窗口，本就不需要真关。
+    }
+    window.close();
+  }
+
+  async function openSettingsModal({ container = null, onClose = null, standalone = false } = {}) {
+    // 独立窗口是另一扇 webview，主题/材质/字号不会自动继承，必须自己应用一遍；
+    // 内嵌模式下这行等价于把当前设置重放一次，无副作用。
+    applySettings(await loadSettings());
     const fromView = state.view;
     state.view = 'settings';
     let activeCategory = 'system';
     const embedded = Boolean(container);
+    standaloneWindow = standalone;
     const app = container || getApp();
     const eventController = new AbortController();
     const pluginPanel = createPluginStatusPanel({
@@ -1176,14 +1247,6 @@ export function createSettingsModule({
       <nav class="settings-sidebar-nav" aria-label="${escapeAttribute(t('settings.title'))}">
         ${tabButtons}
       </nav>
-      <label class="settings-sidebar-search">
-        <svg data-lucide="search" width="14" height="14"></svg>
-        <input type="search" id="settings-search-input" data-settings-search value=""
-          placeholder="${escapeAttribute(t('settings.search.placeholder'))}"
-          aria-label="${escapeAttribute(t('settings.search.placeholder'))}"
-          autocomplete="off" autocapitalize="off" spellcheck="false">
-      </label>
-      <p class="settings-sidebar-empty" id="settings-sidebar-empty" hidden>${t('settings.search.empty', { query: '' })}</p>
     `;
 
     app.innerHTML = `
@@ -1451,7 +1514,7 @@ export function createSettingsModule({
       // 插件面板自带搜索与筛选，不做二次过滤。
       if (content.querySelector('[data-plugin-panel]')) return;
 
-      content.querySelectorAll('.settings-section, .theme-workbench').forEach(block => {
+      content.querySelectorAll('.settings-section').forEach(block => {
         const rows = [...block.querySelectorAll('[data-search]')];
         if (rows.length) {
           rows.forEach(row => { row.hidden = !matchesSettingsQuery(row.dataset.search, query); });
@@ -1644,6 +1707,11 @@ export function createSettingsModule({
     const close = () => {
       dispose();
       state.view = fromView;
+      if (standalone) {
+        // 独立窗口里 ✕ 就是关窗，主窗口不必复位任何视图
+        void closeSettingsWindow();
+        return;
+      }
       if (embedded) {
         onClose?.();
         return;
@@ -1670,7 +1738,18 @@ export function createSettingsModule({
     document.addEventListener('keydown', escHandler);
     app.querySelector('#settings-close')?.addEventListener('click', close);
 
+    // 主题管理菜单：点条目后收起，点面板外也收起
+    document.addEventListener('click', event => {
+      app.querySelectorAll('.theme-menu[open]').forEach(menu => {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+      });
+    }, { signal: eventController.signal });
+
     app.addEventListener('click', async event => {
+      const themeMenuAction = event.target.closest('.theme-menu-panel [data-action]');
+      if (themeMenuAction && document.querySelector('.theme-menu[open]')) {
+        document.querySelector('.theme-menu[open]').removeAttribute('open');
+      }
       // 单项恢复默认：只把这一条写回去，其余不动
       const rowReset = event.target.closest('[data-reset-path]');
       if (rowReset) {
@@ -1718,28 +1797,6 @@ export function createSettingsModule({
       const densityOption = event.target.closest('[data-density-option]');
       if (densityOption) {
         currentSettings.appearance.density = densityOption.dataset.densityOption === 'compact' ? 'compact' : 'comfortable';
-        applySettings(currentSettings);
-        scheduleSave(status);
-        renderActive();
-        return;
-      }
-
-      const themeVariantTargetButton = event.target.closest('[data-theme-variant-target]');
-      if (themeVariantTargetButton) {
-        themeVariantTarget = themeVariantTargetButton.dataset.themeVariantTarget;
-        renderActive();
-        return;
-      }
-
-      const theme = event.target.closest('.settings-theme-card');
-      if (theme) {
-        const variant = theme.dataset.themeVariant === 'dark' ? 'dark' : 'light';
-        if (variant === 'dark') {
-          currentSettings.appearance.darkThemeId = theme.dataset.themeId;
-        } else {
-          currentSettings.appearance.lightThemeId = theme.dataset.themeId;
-        }
-        currentSettings.appearance.themeId = theme.dataset.themeId;
         applySettings(currentSettings);
         scheduleSave(status);
         renderActive();
@@ -1816,6 +1873,23 @@ export function createSettingsModule({
         });
         applySettings(currentSettings);
         scheduleSave(status);
+        return;
+      }
+
+      const glassSelect = event.target.closest('[data-glass-select]');
+      if (glassSelect) {
+        if (glassSelect.disabled) return;
+        const field = glassSelect.dataset.glassSelect;
+        const value = glassSelect.dataset.value;
+        if (!field || value === undefined) return;
+        if (field === 'mode' && !supportsNativeMaterial) return;
+        currentSettings.appearance.glass = clampGlass({
+          ...currentSettings.appearance.glass,
+          [field]: value,
+        });
+        applySettings(currentSettings);
+        scheduleSave(status);
+        renderActive();
         return;
       }
 

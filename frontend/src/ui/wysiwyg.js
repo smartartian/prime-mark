@@ -35,6 +35,15 @@ async function getConverter() {
           return node.classList?.contains('math-block') ? `\n\n$$${tex}$$\n\n` : `$${tex}$`;
         },
       });
+      // mermaid 图是渲染层后画的 DOM，回读时按记录的源码还原成围栏代码，
+      // 避免 SVG 内的样式/标签被当成正文写回 Markdown。
+      converter.addRule('mermaid', {
+        filter: node => node.nodeType === 1 && node.classList?.contains('mermaid-figure'),
+        replacement: (_content, node) => {
+          const code = (node.getAttribute('data-code') || '').trim();
+          return `\n\n\`\`\`mermaid\n${code}\n\`\`\`\n\n`;
+        },
+      });
       return converter;
     });
   }

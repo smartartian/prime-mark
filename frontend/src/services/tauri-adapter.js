@@ -81,9 +81,13 @@ export const tauriAdapter = {
   clearRecoveryState: () => invoke('recovery_clear'),
   getWindowSize: () => invoke('window_size_get'),
   rememberWindowSize: () => invoke('window_size_remember'),
+  // 原生玻璃：off / thin / regular / thick，由 Rust 侧给所有窗口挂 NSVisualEffectView。
+  setWindowMaterial: material => invoke('window_set_material', { material }),
   setPendingChanges: (count, summary) => invoke('window_set_pending_changes', { count, summary }),
   confirmClose: () => invoke('window_confirm_close'),
   openDocumentWindow: path => invoke('window_open_document', { path }),
+  // 设置是独立窗口：主窗口只负责把它叫出来。
+  openSettingsWindow: () => invoke('window_open_settings'),
   // macOS 上 JS 的 window.print() 是空操作，必须走 wry 的 NSPrintOperation。
   printWebview: () => invoke('window_print'),
   // PDF 导出走应用自己这条：先选路径，再让 WKWebView 直接落盘并在 Rust 侧

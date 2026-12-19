@@ -12,6 +12,15 @@ const MIN_WINDOW_WIDTH: i32 = 700;
 const MIN_WINDOW_HEIGHT: i32 = 600;
 const WINDOW_SIZE_KEY: &str = "windowSize";
 
+/// 设置是独立窗口：初始 900×640，可缩放，尺寸与位置单独记一份，
+/// 不喝主窗口那个 `windowSize` 键（两者尺寸语义完全不同）。
+const SETTINGS_WINDOW_LABEL: &str = "settings";
+const SETTINGS_BOUNDS_KEY: &str = "settingsWindowBounds";
+const SETTINGS_DEFAULT_WIDTH: i32 = 900;
+const SETTINGS_DEFAULT_HEIGHT: i32 = 640;
+const SETTINGS_MIN_WIDTH: i32 = 720;
+const SETTINGS_MIN_HEIGHT: i32 = 520;
+
 /// 恢复快照按窗口分开存：一个文件一扇窗，共用同一个键会互相覆盖，
 /// 关掉 A 窗口恢复出来的可能是 B 窗口的草稿。
 /// 主窗口沿用旧的 `recovery` 键，保持与历史快照、Wails 版兼容。
@@ -79,6 +88,59 @@ pub fn window_size_remember(window: Window, ctx: State<'_, AppCtx>) -> Result<()
     let db = ctx.db.lock().map_err(|_| "数据库不可用".to_string())?;
     db.state_set(WINDOW_SIZE_KEY, &format!("{}x{}", width, height))
         .map_err(|error| error.to_string())
+}
+
+/// 原生玻璃：给所有窗口切换 NSVisualEffectView 材质。
+/// `off` 清掉系统材质，退回前端模拟材质；非 macOS 平台直接当作 off。
+#[tauri::command]
+pub fn window_set_material(app: tauri::AppHandle, material: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        use window_vibrancy::{
+            apply_vibrancy, clear_vibrancy, NSVisualEffectMaterial, NSVisualEffectState,
+        };
+        // NSVisualEffectView 只能在主线程操作，而 Tauri 命令跑在工作线程：
+        // 这里转回主线程执行，并等它返回结果，否则 apply 会以 NotMainThread 失败。
+        let (tx, rx) = std::sync::mpsc::channel();
+        let handle = app.clone();
+        app.run_on_main_thread(move || {
+            let mut failure = None;
+            for (_, window) in handle.webview_windows() {
+                // window-vibrancy 每次 apply 都会新增一层 NSVisualEffectView，切换档位前先清干净，
+                // 否则薄/标准/厚来回切会叠出多层材质。
+                while matches!(clear_vibrancy(&window), Ok(true)) {}
+                if material == "off" {
+                    continue;
+                }
+                let effect = match material.as_str() {
+                    "thin" => NSVisualEffectMaterial::Sidebar,
+                    "thick" => NSVisualEffectMaterial::ContentBackground,
+                    _ => NSVisualEffectMaterial::UnderWindowBackground,
+                };
+                if let Err(error) = apply_vibrancy(
+                    &window,
+                    effect,
+                    Some(NSVisualEffectState::Active),
+                    Some(12.0),
+                ) {
+                    failure = Some(error.to_string());
+                    break;
+                }
+            }
+            let _ = tx.send(failure);
+        })
+        .map_err(|error| error.to_string())?;
+        match rx.recv() {
+            Ok(Some(error)) => Err(error),
+            Ok(None) => Ok(()),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, material);
+        Ok(())
+    }
 }
 
 #[tauri::command]
@@ -154,7 +216,9 @@ pub fn window_open_document(app: tauri::AppHandle, path: String) -> Result<Strin
     .title(title)
     .inner_size(width as f64, height as f64)
     .min_inner_size(MIN_WINDOW_WIDTH as f64, MIN_WINDOW_HEIGHT as f64)
-    .resizable(true);
+    .resizable(true)
+    // 原生材质要透出窗口底下的系统材质；模拟模式下 CSS 仍会铺满实色。
+    .transparent(true);
     // 原生拖放默认开启（与主窗口的 dragDropEnabled 一致），前端 onDragDropEvent 才能收到路径。
 
     // 标题栏样式要和主窗口一致，否则新窗口会突然变成系统默认标题条。
@@ -165,6 +229,123 @@ pub fn window_open_document(app: tauri::AppHandle, path: String) -> Result<Strin
 
     builder.build().map_err(|error| error.to_string())?;
     Ok(label)
+}
+
+/// 设置是一扇独立的窗口，不再占满主窗口。
+///
+/// 同一时刻只允许存在一扇：重复点设置只把已有窗口提到前面（与 `window_open_document`
+/// 同一策略）。尺寸与位置存在 `settingsWindowBounds`，关窗时写回，下次原地重开。
+#[tauri::command]
+pub fn window_open_settings(app: tauri::AppHandle) -> Result<String, String> {
+    if let Some(window) = app.get_webview_window(SETTINGS_WINDOW_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(SETTINGS_WINDOW_LABEL.to_string());
+    }
+
+    let saved = app
+        .state::<AppCtx>()
+        .db
+        .lock()
+        .map(|db| db.state_get(SETTINGS_BOUNDS_KEY))
+        .unwrap_or_default();
+    let (width, height, position) = parse_settings_bounds(&saved);
+
+    let builder = WebviewWindowBuilder::new(
+        &app,
+        SETTINGS_WINDOW_LABEL,
+        WebviewUrl::App("index.html?settings=1".into()),
+    )
+    .title("设置")
+    .inner_size(width as f64, height as f64)
+    .min_inner_size(SETTINGS_MIN_WIDTH as f64, SETTINGS_MIN_HEIGHT as f64)
+    .resizable(true)
+    // 设置页也要能预览原生材质，窗口本身必须允许透出系统材质。
+    .transparent(true);
+
+    // 标题栏样式与主窗口一致：Overlay + 隐藏标题，红绿灯才会落在自定义标题条上。
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
+
+    let builder = match position {
+        Some((x, y)) => builder.position(x as f64, y as f64),
+        None => builder,
+    };
+
+    let window = builder.build().map_err(|error| error.to_string())?;
+
+    // 关窗写回尺寸/位置；红绿灯与主窗口同一偏移，resize/激活后重放一次。
+    let handle = app.clone();
+    let watched = window.clone();
+    window.on_window_event(move |event| match event {
+        tauri::WindowEvent::CloseRequested { .. } => remember_settings_bounds(&watched, &handle),
+        #[cfg(target_os = "macos")]
+        tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(true) => {
+            crate::traffic_lights::apply(&watched);
+        }
+        _ => {}
+    });
+
+    #[cfg(target_os = "macos")]
+    {
+        crate::traffic_lights::apply(&window);
+        // 新窗口的 AppKit 首轮布局会晚一拍，补两次延迟重放（与主窗口同一兜底）。
+        let handle = app.clone();
+        std::thread::spawn(move || {
+            for delay in [220_u64, 700] {
+                std::thread::sleep(std::time::Duration::from_millis(delay));
+                let inner = handle.clone();
+                let _ = handle.run_on_main_thread(move || {
+                    if let Some(window) = inner.get_webview_window(SETTINGS_WINDOW_LABEL) {
+                        crate::traffic_lights::apply(&window);
+                    }
+                });
+            }
+        });
+    }
+
+    Ok(SETTINGS_WINDOW_LABEL.to_string())
+}
+
+/// `"宽,高,左,上"`；没存过或数值不可信就回默认尺寸、交给系统选位置。
+fn parse_settings_bounds(value: &str) -> (i32, i32, Option<(i32, i32)>) {
+    let mut parts = value.trim().split(',');
+    let width = parts.next().and_then(|part| part.trim().parse::<i32>().ok());
+    let height = parts.next().and_then(|part| part.trim().parse::<i32>().ok());
+    let x = parts.next().and_then(|part| part.trim().parse::<i32>().ok());
+    let y = parts.next().and_then(|part| part.trim().parse::<i32>().ok());
+    match (width, height) {
+        (Some(width), Some(height))
+            if width >= SETTINGS_MIN_WIDTH && height >= SETTINGS_MIN_HEIGHT =>
+        {
+            (width, height, x.zip(y))
+        }
+        _ => (SETTINGS_DEFAULT_WIDTH, SETTINGS_DEFAULT_HEIGHT, None),
+    }
+}
+
+/// 关闭前读一次几何信息落库；最小化/全屏的中间态会报 0，不能覆盖用户设定。
+fn remember_settings_bounds(window: &tauri::WebviewWindow, app: &tauri::AppHandle) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let Ok(size) = window.inner_size() else { return };
+    let width = (size.width as f64 / scale).round() as i32;
+    let height = (size.height as f64 / scale).round() as i32;
+    if width < SETTINGS_MIN_WIDTH || height < SETTINGS_MIN_HEIGHT {
+        return;
+    }
+    let (x, y) = match window.outer_position() {
+        Ok(position) => (
+            (position.x as f64 / scale).round() as i32,
+            (position.y as f64 / scale).round() as i32,
+        ),
+        Err(_) => (0, 0),
+    };
+    if let Ok(db) = app.state::<AppCtx>().db.lock() {
+        let _ = db.state_set(SETTINGS_BOUNDS_KEY, &format!("{},{},{},{}", width, height, x, y));
+    }
 }
 
 /// 调起系统打印面板（存储为 PDF 走的就是这条路）。

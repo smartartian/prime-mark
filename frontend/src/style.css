@@ -92,9 +92,9 @@
   --editor-font-family: 'LXGW WenKai', 'PingFang SC', 'Songti SC', serif;
   --ui-font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
   --code-font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-  --editor-font-size: 18px;
-  --editor-line-height: 1.8;
-  --editor-content-width: 85%;
+  --editor-font-size: 17px;
+  --editor-line-height: 1.9;
+  --editor-content-width: 100%;
 }
 
 /* ============================================================
@@ -149,9 +149,42 @@
   --glass-tint: 62%;
   --glass-saturate: 150%;
   --glass-noise-opacity: 0.03;
+  /* 以下比例由 modules/glass.js 写成 0–1 的数，CSS 直接拿去做透明度与滤镜强度 */
+  --glass-wash: 0.6;
+  --glass-accent: 1;
+  --glass-sheen: 0.5;
+  --glass-stroke-strength: 12%;
   --glass-fill: color-mix(in srgb, var(--surface) var(--glass-tint), transparent);
-  --glass-stroke: color-mix(in srgb, var(--fg-2) 12%, transparent);
-  --glass-highlight: rgba(255, 255, 255, 0.5);
+  --glass-stroke: color-mix(in srgb, var(--fg-2) var(--glass-stroke-strength), transparent);
+  --glass-highlight: rgb(255 255 255 / var(--glass-sheen));
+
+  /* 材质「桌面」：整窗共用的一张底，编辑器与设置页都铺这一层。
+     只沿竖直方向变化 —— 同一行左右完全同色，侧栏与正文不会一边蓝一边白。
+     纹理单独一层，模糊滑杆与「纹理」滑杆各管各的。
+     主题色占比固定，主色浓度通过 filter: saturate() 缩放，避免在 color-mix 里做 calc。 */
+  --material-ink: color-mix(in srgb, var(--fg-1) 5%, transparent);
+  --material-wash:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 20%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 5%, transparent) 40%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 100%
+    );
+  --material-texture-image: repeating-linear-gradient(
+    58deg,
+    var(--material-ink) 0 1px,
+    transparent 1px 9px
+  );
+  --material-texture-size: auto;
+}
+
+html[data-glass-texture="none"] {
+  --material-texture-image: none;
+}
+
+html[data-glass-texture="dots"] {
+  --material-texture-image: radial-gradient(circle, var(--material-ink) 0 1px, transparent 1.5px);
+  --material-texture-size: 12px 12px;
 }
 
 /* 原生控件（range 滑杆、select、滚动条）跟随主题明暗，避免暗色下白轨道 */
@@ -457,7 +490,7 @@ select,
 .home-hero {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 2px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--divider);
@@ -1088,11 +1121,24 @@ select,
   background: transparent;
   transition: background 120ms ease;
 }
-.panel-resizer:hover,
-.panel-resizer:active {
-  background: var(--primary);
-  opacity: 0.6;
+/* 拖拽把手：平时与悬停都完全隐形（命中区仍 5px、cursor 仍是 col-resize），
+   只在按住拖动时给一根 1px 主色发丝线标出边界。
+   此前悬停就铺 5px 主色 60% 的通高色条，等于在侧栏与纸面之间画出一道蓝线。 */
+.panel-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 2px;
+  width: 1px;
+  background: transparent;
+  transition: background 140ms ease;
 }
+
+.panel-resizer:active::after {
+  background: color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
 .file-tree-header {
   height: var(--size-nav, 80px);
   display: flex;
@@ -5029,15 +5075,8 @@ html[data-reduced-motion='true'] *::after {
   transform: none;
 }
 
-/* 编辑器外围面板，Markdown 正文继续保持连续画布 */
-.editor-body {
-  gap: 2px;
-  padding: 2px;
-  background: var(--bg-page);
-}
-
 .editor-sidebar-panel {
-  width: var(--editor-sidebar-width, 250px);
+  width: var(--editor-sidebar-width, 280px);
   overflow: hidden;
 }
 
@@ -5046,34 +5085,17 @@ html[data-reduced-motion='true'] *::after {
   transition: none;
 }
 
-/* 文件树与正文区之间的拖拽把手：跨在侧栏右边缘上 */
+/* 文件树与正文区之间的拖拽把手：跨在侧栏右边缘上。
+   水平位置只在 #editor-view 壳层里定义一处（见文件末尾壳层重排）。 */
 .editor-sidebar-resizer {
   top: 0;
   bottom: 0;
   height: auto;
-  /* +2px 为 .editor-body 的左内边距，即侧栏实际起点 */
-  left: calc(var(--editor-sidebar-width, 250px) + 2px);
   transform: translateX(-50%);
 }
 
 .editor-body:has(.editor-sidebar-panel.collapsed) .editor-sidebar-resizer {
   display: none;
-}
-
-.editor-sidebar-panel.collapsed {
-  border: 0;
-}
-
-.editor-body:has(.editor-sidebar-panel.collapsed) {
-  gap: 0;
-}
-
-.editor-body:has(.editor-sidebar-panel.collapsed) .editor-titlebar.app-panel {
-  padding-left: 92px;
-}
-
-.editor-writing-area {
-  gap: 10px;
 }
 
 .editor-titlebar.app-panel {
@@ -6431,23 +6453,12 @@ html[data-reduced-motion='true'] *::after {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* 旧版的窄窗「侧栏浮在正文上」已退役：侧栏一旦脱离文档流，右侧标题栏就顶到窗口
+     左边，折叠按钮压住红绿灯，正文也会被侧栏压掉半行字。窄窗保持侧栏占位、
+     由正文列自己收窄即可。 */
   .editor-body {
     gap: 2px;
     padding: 2px;
-  }
-
-  .editor-sidebar-panel:not(.collapsed) {
-    position: absolute;
-    top: 8px;
-    bottom: 8px;
-    left: 8px;
-    z-index: 45;
-    min-height: 0;
-    box-shadow: 8px 0 24px -14px rgba(20, 22, 28, 0.42);
-  }
-
-  .editor-sidebar-resizer {
-    display: none;
   }
 
   .welcome-dashboard {
@@ -8165,34 +8176,6 @@ button:focus-visible,
   background: transparent;
 }
 
-/* 视图下拉里的勾选与说明 */
-.view-mode-item {
-  position: relative;
-  display: grid;
-  grid-template-columns: 14px 1fr auto;
-  align-items: center;
-  column-gap: 8px;
-}
-
-.view-mode-check {
-  font-size: 11px;
-  color: var(--primary);
-  width: 10px;
-  text-align: right;
-}
-
-.view-mode-hint {
-  grid-column: 2 / -1;
-  font-size: 11px;
-  color: var(--muted-foreground, var(--foreground));
-  opacity: 0.6;
-  margin-top: 2px;
-}
-
-#btn-view-mode.is-active {
-  color: var(--primary);
-}
-
 /* ============================================================
    打印 / 矢量 PDF
    导出 PDF 不再切 canvas 图片，而是把渲染好的 HTML 交给系统打印管线，
@@ -8674,6 +8657,13 @@ html.is-printing #print-document {
 
 [data-glass="on"] .editor-sidebar-panel {
   border-right: 1px solid var(--glass-stroke);
+}
+
+/* 侧栏内标题栏此前被 `.editor-sidebar-panel .sidebar-titlebar` 的实色 `--sidebar-bg`
+   压住（后代选择器优先级更高），玻璃模式下一并改为半透明，整条侧栏贯通材质 */
+[data-glass="on"] .editor-sidebar-panel .sidebar-titlebar {
+  background: var(--glass-fill);
+  border-bottom-color: var(--glass-stroke);
 }
 
 [data-glass="on"] .editor-titlebar.app-panel,
@@ -9289,9 +9279,11 @@ html[data-density="compact"] .home-recent-row {
   100% { background: transparent; }
 }
 
-/* 顶栏右侧：恢复默认 + 保存状态并排，别再挤出一行 */
+/* 顶栏右侧：恢复默认 + 保存状态并排，别再挤出一行。
+   关闭按钮与「设置」标题按 8px 间距收紧（此前 40px 列 + 14px gap，视觉间隔约 26px）。 */
 .settings-workspace .settings-titlebar {
-  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  column-gap: 8px;
 }
 
 .settings-workspace .settings-page-reset {
@@ -9337,3 +9329,1072 @@ html[data-density="compact"] .home-recent-row {
 
 
 
+
+/* ============================================================
+   壳层重排（对齐 docs/prototypes/ui-prototype.html 2026-12）
+   窗口内改成：左侧栏浮层卡（红绿灯落在卡内）+ 右栏通栏标题栏；
+   底部状态栏退役，字数与文档操作上移到标题栏。
+   ============================================================ */
+#editor-view .editor-body {
+  /* 壳层唯一的留白来源：侧栏外边距、把手位置、收起态补白都从这里取值 */
+  --shell-inset: 8px;
+  --traffic-lights-inset: 92px;
+  padding: 0;
+  gap: 0;
+  /* 与纸面同色：桌面端的窗口材质不再从侧栏四周透出来 */
+  background: var(--surface);
+}
+
+#editor-view .editor-sidebar-panel {
+  margin: var(--shell-inset);
+  padding: 0 12px 12px;
+  /* 卡片与纸面同色，边线再压到 7%：侧栏与正文之间不再有一条能看见的竖线 */
+  border: 1px solid color-mix(in srgb, var(--fg-2) 7%, transparent);
+  border-radius: 8px;
+  background: var(--surface);
+  /* 浮起感只留贴脸的一层薄影；横向大晕影会在灰卡与白纸之间形成一条竖灰带 */
+  box-shadow:
+    0 1px 2px rgba(16, 18, 24, 0.06),
+    0 6px 16px -12px rgba(16, 18, 24, 0.16);
+}
+
+/* 实色模式与参考图一致：侧栏灰底、正文白底；玻璃模式仍交给材质层 */
+html:not([data-glass="on"]) #editor-view .editor-sidebar-panel {
+  background: var(--surface-sunken);
+}
+
+/* 空状态靠近顶部，不放整块垂直居中；文案已在 i18n 里缩短 */
+#editor-view .sidebar-empty {
+  min-height: 0;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px 0;
+  font-size: 12px;
+}
+
+#editor-view .editor-sidebar-panel.collapsed {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 卡片自身已经是一层玻璃，标题栏不再叠第二层高光与噪点 */
+#editor-view .editor-sidebar-panel .sidebar-titlebar {
+  /* 红绿灯在原生层已下移到距卡顶 13pt（见 src-tauri/src/lib.rs traffic_lights），40px 让它们在标题区上下留白相等 */
+  height: 40px;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+#editor-view .editor-sidebar-panel .sidebar-titlebar::before,
+#editor-view .editor-sidebar-panel .sidebar-titlebar::after {
+  content: none;
+}
+
+#editor-view .editor-sidebar-panel .sidebar-header {
+  padding: 0;
+  align-items: center;
+}
+
+#editor-view .editor-sidebar-panel .sidebar-app-name {
+  display: none;
+}
+
+#editor-view .editor-sidebar-resizer {
+  left: calc(var(--editor-sidebar-width, 280px) + var(--shell-inset));
+  /* 命中区放宽到 8px，视觉线仍居中压在卡片右边缘 */
+  width: 8px;
+}
+
+#editor-view .editor-sidebar-resizer::after {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+#editor-view .editor-writing-area {
+  gap: 0;
+  padding: 0;
+}
+
+#editor-view .editor-document-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+#editor-view .editor-titlebar.app-panel {
+  height: 44px;
+  padding: 0 16px;
+  display: grid;
+  /* 中列给上限：文件名过长时按 ch 截断，左右两列不会被压到 0 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42ch) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--surface);
+}
+
+/* 侧栏收起后整个壳层会丢掉外围 8px 留白，标题栏直接贴到窗口顶边，
+   行心落在 y=22，而原生红绿灯的行心在 y≈29，一左一右就错开半行。
+   这里把 8px 留白补回去：标题栏落回 8~52，行心 30，与红绿灯同一条线。 */
+#editor-view .editor-body:has(.editor-sidebar-panel.collapsed) {
+  padding-top: var(--shell-inset);
+}
+
+#editor-view .editor-body:has(.editor-sidebar-panel.collapsed) .editor-titlebar.app-panel {
+  padding-left: var(--traffic-lights-inset);
+}
+
+#editor-view .editor-titlebar .tb-left {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+#editor-view .editor-titlebar .tb-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+#editor-view .editor-titlebar-document {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  flex: initial;
+  text-align: center;
+}
+
+#editor-view .editor-document-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-3);
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+#editor-view .editor-titlebar-document[title] { cursor: default; }
+
+.save-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--success);
+  flex: none;
+  display: block;
+}
+
+.save-dot.is-dirty { background: var(--warning); }
+
+#editor-view .editor-titlebar .sidebar-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--fg-4);
+}
+
+#editor-view .editor-titlebar .sidebar-icon:hover {
+  color: var(--fg-2);
+  background: rgba(0, 0, 0, 0.06);
+}
+
+#editor-view .editor-titlebar .sidebar-icon.is-active {
+  color: var(--fg-1);
+  background: var(--surface-sunken);
+}
+
+#editor-view .editor-titlebar-actions {
+  gap: 8px;
+  margin-left: 8px;
+}
+
+#editor-view .word-stats-button {
+  height: 22px;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-4);
+}
+
+#editor-view .word-stats-button:hover {
+  color: var(--fg-2);
+}
+
+/* 正文列：外层留白由 .editor-content 承担，纸页本身不再自带内边距 */
+#editor-view .editor-content {
+  padding: 48px 48px 64px;
+  border: 0;
+  border-radius: 0;
+  /* 不再自带实色底：纸面若涂白，就会在材质底上压出一条竖直接缝 */
+  background: transparent;
+}
+
+#editor-view .editor-paper,
+#editor-view .editor-source {
+  width: min(var(--editor-content-width), 736px, 100%);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#editor-view .editor-paper::before { content: none; }
+
+/* ---------- 侧栏内部：卡片化的标题行、列表与底部设置 ---------- */
+#editor-view .workspace-nav {
+  margin: 0 0 6px;
+  padding: 0;
+  border-bottom: 0;
+}#editor-view .workspace-nav-primary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+}
+
+/* 文件/大纲切换保持紧凑双栏；搜索与新建留在同一行，减少一层“文件目录”标题 */
+#editor-view .workspace-nav-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+#editor-view .workspace-nav-primary > .sidebar-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 6px;
+}
+
+#editor-view .workspace-nav-primary .workspace-nav-item {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  gap: 0;
+  color: var(--fg-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+#editor-view .workspace-nav-primary .workspace-nav-item > span {
+  display: none;
+}
+
+#editor-view .workspace-nav-primary .workspace-nav-item:hover {
+  background: transparent;
+  color: var(--fg-1);
+  box-shadow: none;
+}
+
+#editor-view .workspace-nav-primary .workspace-nav-item.active {
+  background: var(--surface);
+  color: var(--fg-1);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+#editor-view .sidebar-context-header {
+  min-height: 30px;
+  padding: 2px 2px 4px;
+}
+
+#editor-view .sidebar-context-header .sidebar-icon:first-of-type {
+  margin-left: auto;
+}
+
+#editor-view .sidebar-context-header .sidebar-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+#editor-view .editor-sidebar-panel .sidebar-section-title {
+  padding: 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#editor-view .editor-sidebar-panel .sidebar-search {
+  margin: 0 0 6px;
+  border-color: transparent;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--fg-1) 5%, transparent);
+}
+
+#editor-view .editor-sidebar-panel .sidebar-search:focus-within {
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
+#editor-view .file-tree-nav,
+#editor-view .file-tree-outline {
+  padding: 0;
+  overflow-x: hidden;
+}
+
+#editor-view .file-tree-node,
+#editor-view .file-tree-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#editor-view .editor-sidebar-panel .file-item {
+  min-height: 30px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+#editor-view .editor-sidebar-panel .file-item:hover {
+  color: var(--fg-1);
+  background: color-mix(in srgb, var(--fg-1) 3.5%, transparent);
+}
+
+#editor-view .editor-sidebar-panel .file-item.active {
+  color: var(--fg-1);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 500;
+}
+
+#editor-view .editor-sidebar-panel .file-item.active .file-item-size {
+  color: var(--accent);
+}
+
+#editor-view .editor-sidebar-panel .file-item-size {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-4);
+  opacity: 1;
+}
+
+#editor-view .editor-sidebar-panel .file-item.active .file-item-size {
+  background: none;
+}
+
+#editor-view .editor-sidebar-panel .file-item-dir {
+  color: var(--fg-3);
+  font-weight: 400;
+}
+
+#editor-view .file-tree-dir-node.contains-active > .file-tree-row .file-item-dir {
+  color: var(--fg-1);
+  background: transparent;
+}
+
+#editor-view .workspace-nav-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding: 8px 0 2px;
+  border-top: 0;
+}
+
+#editor-view .editor-sidebar-panel .workspace-nav-footer .workspace-nav-item {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  color: var(--fg-3);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+#editor-view .editor-sidebar-panel .workspace-nav-footer .workspace-nav-item span {
+  display: none;
+}
+
+#editor-view .editor-sidebar-panel .workspace-nav-footer .workspace-nav-item:hover {
+  color: var(--fg-1);
+  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--fg-1) 6%, transparent);
+}
+
+#editor-view .editor-sidebar-panel .workspace-nav-footer .workspace-nav-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* ---------- 纸面排版（对照原型 .paper 一节） ---------- */
+#editor-view .editor-paper h1 {
+  font-size: 22px;
+  line-height: 1.32;
+  font-weight: 600;
+  color: var(--fg-1);
+  letter-spacing: 0;
+  margin: 0 0 10px;
+}
+
+#editor-view .editor-paper h2 {
+  font-size: 19px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--fg-1);
+  margin: 24px 0 8px;
+}
+
+#editor-view .editor-paper h3 {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--fg-1);
+  margin: 20px 0 6px;
+}
+
+#editor-view .editor-paper h4 {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--fg-3);
+  margin: 16px 0 4px;
+}
+
+#editor-view .editor-paper h5 {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--fg-3);
+  margin: 12px 0 2px;
+}
+
+#editor-view .editor-paper h6 {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+  margin: 12px 0 2px;
+}
+
+#editor-view .editor-paper p {
+  font-size: inherit;
+  line-height: var(--editor-line-height);
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+
+#editor-view .editor-paper ul,
+#editor-view .editor-paper ol {
+  font-size: inherit;
+  line-height: 1.85;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+#editor-view .editor-paper li { margin-bottom: 4px; }
+#editor-view .editor-paper li::marker { color: var(--fg-4); }
+
+#editor-view .editor-paper ul ul,
+#editor-view .editor-paper ol ul {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--fg-3);
+}
+
+#editor-view .editor-paper blockquote {
+  margin: 20px 0;
+  padding: 12px 16px;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  color: var(--fg-3);
+}
+
+#editor-view .editor-paper blockquote p {
+  margin: 0;
+  font-style: normal;
+  font-size: inherit;
+  line-height: 1.8;
+}
+
+#editor-view .editor-paper blockquote blockquote {
+  margin: 12px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--fg-4);
+}
+
+#editor-view .editor-paper strong { font-weight: 600; color: var(--fg-1); }
+#editor-view .editor-paper em { font-style: italic; color: var(--fg-1); }
+#editor-view .editor-paper del {
+  color: var(--fg-4);
+  text-decoration-thickness: 1px;
+}
+
+#editor-view .editor-paper a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  overflow-wrap: anywhere;
+}
+
+#editor-view .editor-paper a:hover { border-bottom-color: var(--accent); }
+
+#editor-view .editor-paper code {
+  font-family: var(--code-font-family);
+  font-size: 13px;
+  background: var(--surface-sunken);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+#editor-view .editor-paper pre {
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+}
+
+#editor-view .editor-paper pre code {
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#editor-view .editor-paper pre.md-code[data-lang]::after {
+  top: 9px;
+  right: 12px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--fg-4);
+  opacity: 0.8;
+}
+
+#editor-view .editor-paper hr {
+  border: 0;
+  border-top: 1px solid var(--line-1);
+  background: none;
+  height: 0;
+  margin: 24px 0;
+}
+
+#editor-view .editor-paper kbd {
+  font-family: var(--code-font-family);
+  font-size: 12px;
+  line-height: 1;
+  padding: 3px 5px;
+  margin: 0;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg-3);
+}
+
+#editor-view .editor-paper kbd + kbd { margin-left: 3px; }
+
+#editor-view .editor-paper mark {
+  background: color-mix(in srgb, #f4c95d 38%, transparent);
+  color: inherit;
+  padding: 0 0.18em;
+  border-radius: 3px;
+}
+
+/* 表格：去竖线、表头浅底、行 hover 淡蓝，外框圆角 */
+#editor-view .md-table-wrap {
+  margin: 0 0 20px;
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+#editor-view .md-table {
+  font-size: 13px;
+  line-height: 1.5;
+  border-collapse: collapse;
+  background: transparent;
+}
+
+#editor-view .md-table th,
+#editor-view .md-table td {
+  min-width: 0;
+  padding: 9px 14px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line-1);
+  vertical-align: baseline;
+}
+
+#editor-view .md-table th {
+  position: static;
+  background: var(--surface-sunken);
+  color: var(--fg-3);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#editor-view .md-table td { padding: 10px 14px; color: var(--fg-2); }
+#editor-view .md-table tbody tr { background: transparent; }
+#editor-view .md-table tbody tr:nth-child(even) { background: transparent; }
+#editor-view .md-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 3.5%, transparent); }
+#editor-view .md-table tbody tr:last-child > * { border-bottom: 0; }
+
+#editor-view .md-table th[align="right"],
+#editor-view .md-table td[align="right"] {
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#editor-view .md-table th[align="center"],
+#editor-view .md-table td[align="center"] {
+  text-align: center;
+  white-space: nowrap;
+}
+
+#editor-view .md-table td[align="center"] code { font-size: 12px; }
+
+/* 任务列表：自绘方框，完成后删除线压灰 */
+#editor-view .editor-paper li:has(> .md-task) {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-left: -20px;
+  margin-bottom: 7px;
+  font-size: inherit;
+  line-height: 1.6;
+}
+
+#editor-view .editor-paper .md-task {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 4px 0 0;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: pointer;
+  position: relative;
+}
+
+#editor-view .editor-paper .md-task:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+#editor-view .editor-paper .md-task:checked::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border-right: 1.5px solid #fff;
+  border-bottom: 1.5px solid #fff;
+  transform: rotate(42deg);
+}
+
+#editor-view .editor-paper li:has(> .md-task:checked) {
+  color: var(--fg-4);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--fg-4) 55%, transparent);
+  text-decoration-thickness: 1px;
+}
+
+#editor-view .editor-paper figure {
+  margin: 0 0 20px;
+}
+
+#editor-view .editor-paper figure > img {
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  display: block;
+  width: 100%;
+}
+
+#editor-view .editor-paper figcaption {
+  margin-top: 8px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-4);
+  letter-spacing: 0.01em;
+}
+
+#editor-view .editor-paper .mermaid-figure {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* ---------- 主题模式：标准设置行 + 主题管理菜单 ---------- */
+.theme-mode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.theme-menu {
+  position: relative;
+  flex: none;
+}
+
+.theme-menu > summary {
+  list-style: none;
+}
+
+.theme-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.theme-menu-trigger {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--fg-4);
+  cursor: pointer;
+}
+
+.theme-menu-trigger:hover {
+  background: var(--hover-bg);
+  color: var(--fg-1);
+}
+
+.theme-menu-panel {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  z-index: 20;
+  min-width: 168px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-1);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.theme-menu-panel button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg-2);
+  font-size: 12px;
+  text-align: left;
+}
+
+.theme-menu-panel button:hover {
+  background: var(--hover-bg);
+  color: var(--fg-1);
+}
+
+/* ============================================================
+   材质落地（docs/ui-system.md §3）
+   壳层重排把侧栏卡 / 标题栏改成了 `#editor-view` 作用域的实色底，
+   选择器优先级高于上面 `[data-glass="on"]` 那批玻璃规则，
+   于是材质滑杆全成了摆设。这里用同级别更高的选择器把玻璃接回来。
+   同时给窗口自绘一层极淡的雾面底：玻璃要有东西可模糊，否则
+   在纯白纸上开启材质与关闭材质在肉眼上完全相同。
+   ============================================================ */
+html[data-glass="on"] #editor-view .editor-body,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) {
+  /* 材质底做成整幅一层（见下面的 ::before/::after），随笔面一起响应玻璃参数。
+     设置页与编辑器共用这一层，两边滑杆看到的变化是同一个。
+     底层仍是 --surface，玻璃关掉时回落实色。 */
+  position: relative;
+  isolation: isolate;
+  background-color: var(--surface);
+  background-image: none;
+}
+
+/* 材质「桌面」：主题色光晕 + 细纹，铺满整个编辑器区域（含正文与四周留白）。
+   模糊 / 底色浓度 / 饱和度 / 噪点四个参数都直接作用在这一层上：
+   - 模糊：细纹被糊掉，光晕边界变软
+   - 底色浓度：越高越接近纯白纸面（玻璃越实）
+   - 饱和度：光晕的浓淡
+   - 噪点：叠一层颗粒 */
+html[data-glass="on"] #editor-view .editor-body::before,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded)::before {
+  content: "";
+  position: absolute;
+  inset: -60px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--glass-wash);
+  background-image: var(--material-wash), var(--material-texture-image);
+  background-size: auto, var(--material-texture-size);
+  background-repeat: no-repeat, repeat;
+  filter: blur(var(--glass-blur)) saturate(calc(var(--glass-saturate) * var(--glass-accent)));
+}
+
+/* 正文区不再自己铺白：让上面那层材质底一直铺到纸面底下，
+   否则 writing-area / document-view 的实色白会把材质挡在正文之外 */
+html[data-glass="on"] #editor-view .editor-writing-area,
+html[data-glass="on"] #editor-view .editor-document-view {
+  background: transparent;
+}
+
+html[data-glass="on"] #editor-view .editor-body::after,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--glass-noise-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>");
+}
+
+/* 壳层三件套（侧栏卡 / 标题栏 / 状态栏）不再各自叠白纱：
+   整窗只有 .editor-body 那一张材质底，壳层只留发丝线与投影，
+   这样侧栏、正文、标题栏是同一片材质，谁也不会比谁更白。 */
+html[data-glass="on"] #editor-view .editor-sidebar-panel,
+html[data-glass="on"] #editor-view .editor-titlebar.app-panel,
+html[data-glass="on"] #editor-view .editor-statusbar.app-panel {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 设置页同一口径：标题栏、分类列、内容列都不再铺自己的白底，
+   只留发丝线与 hover 芯片，整页跟着材质滑杆一起变。
+   输入框 / 下拉 / 材质预览里那片玻璃仍然实心，保证可读与可调。 */
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-titlebar,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-body,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-sidebar,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-content,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-nav {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-titlebar::before,
+html[data-glass="on"] .settings-workspace:not(.settings-embedded) .settings-titlebar::after {
+  display: none;
+}
+
+/* 同一张材质底上，壳层不再各挂一层顶部高光与噪点：
+   否则卡片顶部比正文亮一档，又成了一块「贴上去的白卡」。 */
+html[data-glass="on"] #editor-view .editor-sidebar-panel::before,
+html[data-glass="on"] #editor-view .editor-titlebar.app-panel::before,
+html[data-glass="on"] #editor-view .editor-statusbar.app-panel::before,
+html[data-glass="on"] #editor-view .editor-sidebar-panel::after,
+html[data-glass="on"] #editor-view .editor-titlebar.app-panel::after,
+html[data-glass="on"] #editor-view .editor-statusbar.app-panel::after {
+  display: none;
+}
+
+/* 侧栏卡片里标题栏跟随卡片，不再叠第二层底色 */
+html[data-glass="on"] #editor-view .editor-sidebar-panel .sidebar-titlebar {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+
+/* 材质预览：一块自绘「墙纸」+ 一片玻璃，滑杆拖动即时可见 */
+/* 预览不走分组卡片，直接压在标题分隔线下方 */
+.material-preview-section {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 0 22px;
+}
+
+.material-preview {
+  position: relative;
+  height: 116px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-1);
+  background-color: var(--surface-sunken);
+  /* 与编辑器材质底同源的淡彩 + 一层点阵：
+     纹理与玻璃参数共用同一套变量，底纹/纹理滑杆在预览里也有落点。 */
+  background-image:
+    var(--material-texture-image),
+    radial-gradient(58% 150% at 4% 26%, color-mix(in srgb, var(--accent) 42%, transparent) 0 24%, transparent 64%),
+    radial-gradient(44% 130% at 38% 108%, color-mix(in srgb, var(--accent) 26%, transparent) 0 22%, transparent 62%),
+    radial-gradient(circle, color-mix(in srgb, var(--fg-1) 13%, transparent) 0 1px, transparent 1.5px),
+    linear-gradient(142deg, var(--surface) 0%, var(--surface-sunken) 100%);
+  background-size: var(--material-texture-size), auto, auto, 10px 10px, auto;
+  background-position: 0 0, center, center, 0 0, center;
+  background-repeat: repeat, no-repeat, no-repeat, repeat, no-repeat;
+}
+
+.material-preview-pane {
+  position: absolute;
+  inset: 12px auto 12px 12px;
+  width: 44%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-stroke);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(calc(var(--glass-saturate) * var(--glass-accent)));
+  backdrop-filter: blur(var(--glass-blur)) saturate(calc(var(--glass-saturate) * var(--glass-accent)));
+  box-shadow: 0 1px 2px rgba(16, 18, 24, 0.05), 0 10px 24px -16px rgba(16, 18, 24, 0.3);
+}
+
+/* 顶部高光：和外壳同一套 --glass-sheen */
+.material-preview-pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--glass-highlight), transparent 42%);
+}
+
+.material-preview-pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* 预览放大 2.4 倍颗粒：3% 的噪点在 116px 小窗里看不见 */
+  opacity: calc(var(--glass-noise-opacity) * 2.4);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='90' height='90' filter='url(%23n)'/></svg>");
+}
+
+.material-preview-line {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg-2) 22%, transparent);
+}
+
+.material-preview-line.is-short {
+  width: 58%;
+}
+
+html[data-glass="off"] .material-preview-pane {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-glass="off"] .material-preview-pane::after,
+html[data-glass="off"] .material-preview-pane::before {
+  opacity: 0;
+}
+
+/* ============================================================
+   设置页标题栏给红绿灯让位
+   原生红绿灯已被移进窗口左上角（距左 13pt、距顶 14pt，占宽约 80pt），
+   设置页标题栏原先把关闭按钮放在 x=20px，与三颗灯重叠。
+   这里在标题栏左侧留出 92px 的红绿灯通道，关闭按钮与「设置」整体右移。
+   嵌入模式（settings-embedded）不在窗口顶部，不参与让位。
+   ============================================================ */
+.settings-workspace:not(.settings-embedded) .settings-titlebar {
+  padding-left: 92px;
+}
+
+/* 窄窗（≤820）：侧栏退役浮起后，正文列自己收窄；两边留白从 48 收到 24，
+   否则 700pt 窗口下纸页只剩 300pt 正文宽，且标题栏三列会挤在一起看不见留白。 */
+@media (max-width: 820px) {
+  #editor-view .editor-content {
+    padding: 32px 24px 56px;
+  }
+
+  #editor-view .editor-titlebar.app-panel {
+    gap: 8px;
+    padding: 0 12px;
+  }
+}
+
+/* ============================================================
+   原生材质（macOS）：窗口自带 NSVisualEffectView，
+   壳层不再铺模拟底纹，也不再叠噪点，否则两层材质互相抵消。
+   正文与设置内容仍是实心纸面，可读性不变。
+   ============================================================ */
+html[data-glass="on"][data-glass-mode="native"],
+html[data-glass="on"][data-glass-mode="native"] body {
+  /* 窗口底下的系统材质要透上来，html/body 不能再铺实色 */
+  background: transparent;
+}
+
+html[data-glass="on"][data-glass-mode="native"] #editor-view .editor-body,
+html[data-glass="on"][data-glass-mode="native"] .settings-workspace:not(.settings-embedded) {
+  background-color: transparent;
+}
+
+/* 设置页左导航也让系统材质透上来；内容列仍是实心纸面 */
+html[data-glass="on"][data-glass-mode="native"] .settings-workspace:not(.settings-embedded) .settings-body {
+  background: transparent;
+}
+
+/* 原生模式下只有壳层透出系统材质；正文与设置内容保持实心，避免整窗发灰 */
+html[data-glass="on"][data-glass-mode="native"] #editor-view .editor-content,
+html[data-glass="on"][data-glass-mode="native"] .settings-workspace:not(.settings-embedded) .settings-content {
+  background: var(--surface);
+}
+
+html[data-glass="on"][data-glass-mode="native"] #editor-view .editor-body::before,
+html[data-glass="on"][data-glass-mode="native"] #editor-view .editor-body::after,
+html[data-glass="on"][data-glass-mode="native"] .settings-workspace:not(.settings-embedded)::before,
+html[data-glass="on"][data-glass-mode="native"] .settings-workspace:not(.settings-embedded)::after {
+  display: none;
+}
+
+/* 分段控件里的禁用项（浏览器里没有原生材质） */
+.settings-segmented-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-segmented-option:disabled:hover {
+  color: var(--fg-secondary);
+  background: transparent;
+}

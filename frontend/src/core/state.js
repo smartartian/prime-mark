@@ -18,7 +18,7 @@ export const state = {
   // 写作视图开关：专注（藏起侧栏、暗化非当前块）、打字机（光标行居中）、只读
   viewModes: { focus: false, typewriter: false, readOnly: false },
   view: 'editor',
-  sidebarWidth: 236,
+  sidebarWidth: 280,
   sidebarCollapsed: false,
   homeRecentWidth: 330,
 };

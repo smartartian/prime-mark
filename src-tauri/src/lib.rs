@@ -11,6 +11,59 @@ use state::AppCtx;
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::{Emitter, Manager};
 
+/// 把系统红绿灯从窗口左上角挪进侧栏浮层卡的标题区。
+/// AppKit 默认把它们放在距窗口左边、上边各 9pt 的位置，正好贴着卡片 8pt 的边与圆角；
+/// 这里右移 11pt、下移 9pt，落到距卡片左边 12pt（与内容轴对齐）、距顶边 10pt。
+#[cfg(target_os = "macos")]
+pub(crate) mod traffic_lights {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    use objc2_core_foundation::{CGPoint, CGRect};
+    use std::sync::OnceLock;
+
+    /// 左移/下移的偏移量（相对 AppKit 的默认位置，单位 pt）。
+    const DX: f64 = 12.0;
+    const DY: f64 = 13.0;
+
+    /// AppKit 在某些事件后会重置按钮位置，这里记住默认位，保证反复调用不会累积偏移。
+    static BASE: OnceLock<[(f64, f64); 3]> = OnceLock::new();
+
+    pub fn apply(window: &tauri::WebviewWindow) {
+        let Ok(ptr) = window.ns_window() else {
+            return;
+        };
+        let ns_window = ptr as *mut AnyObject;
+        unsafe {
+            let mut frames = [(0.0_f64, 0.0_f64); 3];
+            for (i, slot) in frames.iter_mut().enumerate() {
+                let button: *mut AnyObject = msg_send![ns_window, standardWindowButton: i];
+                if button.is_null() {
+                    return;
+                }
+                let frame: CGRect = msg_send![button, frame];
+                *slot = (frame.origin.x, frame.origin.y);
+            }
+            // 首帧若还没完成布局，按钮位不可信（会被后续 layout 覆盖），此时不缓存基准。
+            // 三颗是并排的（x≈9/32/55），只有第一颗的 x 能判断是否还在默认角落。
+            let plausible = (4.0..24.0).contains(&frames[0].0);
+            let base = match BASE.get() {
+                Some(cached) => *cached,
+                None if plausible => *BASE.get_or_init(|| frames),
+                None => return,
+            };
+            for (i, origin) in base.iter().enumerate() {
+                let button: *mut AnyObject = msg_send![ns_window, standardWindowButton: i];
+                if button.is_null() {
+                    continue;
+                }
+                // AppKit 坐标原点在窗口左下，向下移动即 y 减小。
+                let point = CGPoint::new(origin.0 + DX, origin.1 - DY);
+                let _: () = msg_send![button, setFrameOrigin: point];
+            }
+        }
+    }
+}
+
 /// 原生菜单。只保留 Wails 版已有的两项文件操作，其余交给系统标准项，
 /// 避免前端还没实现的入口在菜单里出现。
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
@@ -91,6 +144,45 @@ pub fn run() {
                     Some(NSVisualEffectState::Active),
                     Some(12.0),
                 );
+                // 红绿灯默认贴在窗口左上角，这里挪进侧栏卡片的标题区。
+                traffic_lights::apply(&window);
+            }
+
+            // AppKit 在窗口重建/切全屏后会重置按钮位置，跟着再挪一次。
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.handle().clone();
+                if let Some(window) = app.get_webview_window("main") {
+                    window.on_window_event(move |event| {
+                        if matches!(
+                            event,
+                            tauri::WindowEvent::Resized(_)
+                                | tauri::WindowEvent::Moved(_)
+                                | tauri::WindowEvent::Focused(true)
+                                | tauri::WindowEvent::ThemeChanged(_)
+                                | tauri::WindowEvent::ScaleFactorChanged { .. }
+                        ) {
+                            if let Some(window) = handle.get_webview_window("main") {
+                                traffic_lights::apply(&window);
+                            }
+                        }
+                    });
+                }
+
+                // setup 时窗口可能还没完成 AppKit 的首轮布局，按钮位会被随后的一次
+                // layout 覆盖回角上。这里补两次延迟重放（BASE 已缓存，不会叠加偏移）。
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    for delay in [260_u64, 900] {
+                        std::thread::sleep(std::time::Duration::from_millis(delay));
+                        let inner = handle.clone();
+                        let _ = handle.run_on_main_thread(move || {
+                            if let Some(window) = inner.get_webview_window("main") {
+                                traffic_lights::apply(&window);
+                            }
+                        });
+                    }
+                });
             }
 
             // 打开窗口时沿用上次记住的尺寸；没有记录就用手册里的默认值。
@@ -164,9 +256,11 @@ pub fn run() {
             commands::window::recovery_clear,
             commands::window::window_size_get,
             commands::window::window_size_remember,
+            commands::window::window_set_material,
             commands::window::window_set_pending_changes,
             commands::window::window_confirm_close,
             commands::window::window_open_document,
+            commands::window::window_open_settings,
             commands::search::search_sync,
             commands::search::search_query,
             commands::search::document_outline,

@@ -520,7 +520,11 @@ export const browserAdapter = {
   setPendingChanges: async () => {},
   // 浏览器预览没有原生窗口，尺寸记忆交给浏览器自己处理。
   rememberWindowSize: async () => null,
+  // 浏览器没有 NSVisualEffectView，原生材质选项会被界面禁用。
+  setWindowMaterial: async () => false,
   confirmClose: async () => {},
   // 浏览器预览没有多窗口：返回 false 让调用方退回「在当前视图打开」。
   openDocumentWindow: async () => false,
+  // 浏览器里没有独立窗口，返回 false 让上层退回内嵌设置视图。
+  openSettingsWindow: async () => false,
 };

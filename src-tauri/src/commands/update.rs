@@ -1,4 +1,4 @@
-//! 软件更新（Tauri updater，挂 GitHub Releases 的 latest.json）。
+//! 软件更新（Tauri updater，数据中台软件更新动态清单，GitHub Releases latest.json 兜底）。
 //!
 //! 与旧 Wails 版的差别：旧版只比对 GitHub API 的 tag 然后让用户去网页下载，
 //! 这里改成真更新——校验 minisign 签名后原地替换 app 包，再重启。

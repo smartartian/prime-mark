@@ -7,6 +7,10 @@
 
 export const isTauri = typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__);
 export const platformName = isTauri ? 'tauri' : 'browser';
+export const isMacOS = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent);
+
+/** 原生材质靠 macOS 的 NSVisualEffectView；其它平台退回模拟材质。 */
+export const supportsNativeMaterial = isTauri && isMacOS;
 
 /** 宿主显示名（设置页插件面板里的 Host 一栏）。 */
 export const hostLabel = isTauri ? 'Tauri' : 'Browser';
@@ -28,6 +32,13 @@ export async function onEvent(name, handler) {
   const { listen } = await import('@tauri-apps/api/event');
   const unlisten = await listen(name, event => handler(event.payload));
   return unlisten;
+}
+
+/** 向所有窗口广播事件（设置窗口改完设置后，主窗口要跟着换主题/材质）。 */
+export async function emitEvent(name, payload = {}) {
+  if (!isTauri) return;
+  const { emit } = await import('@tauri-apps/api/event');
+  return emit(name, payload);
 }
 
 /**
@@ -54,7 +65,7 @@ export async function onFileDrop(handler) {
 }
 
 /** 可拖动区域，与 style.css 里的 -webkit-app-region: drag 规则一一对应。 */
-const DRAG_REGION_SELECTOR = '.home-shell, .editor-titlebar.app-panel, .sidebar-titlebar';
+const DRAG_REGION_SELECTOR = '.home-shell, .editor-titlebar.app-panel, .sidebar-titlebar, .settings-titlebar';
 const DRAG_EXEMPT_SELECTOR = [
   'button',
   'a',

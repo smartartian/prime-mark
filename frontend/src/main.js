@@ -159,7 +159,7 @@ const PurgeRecycleItem = pluginServiceProxy('documentStore', 'purgeRecycleItem',
 
 const APP_REPO = 'smartartian/prime-mark';
 
-// Tauri 版走内置 updater（读 GitHub Releases 的 latest.json，校验签名后原地升级）；
+// Tauri 版走内置 updater（读数据中台软件更新动态清单，校验签名后原地升级；数据中台不可达时回退 GitHub Releases 的 latest.json）；
 // Wails/浏览器版仍然只比对 GitHub API 的 tag，把用户送到发布页手动下载。
 async function checkForUpdate() {
   if (storage.name === 'tauri' && typeof storage.updateCheck === 'function') {
@@ -223,6 +223,8 @@ async function saveAppState() {
       lastView: state.view,
       docDir: state.docDir,
       sidebarWidth: Math.round(state.sidebarWidth),
+      // 宽度默认值升到 280 的一次性迁移标记：之后用户再拖到 246 也不会被反复改回。
+      sidebarWidthVersion: 2,
       // 写作视图开关跟窗口走：下次打开还是上次的专注/打字机/只读
       viewModes: { ...(state.viewModes || {}) },
     };
@@ -243,7 +245,12 @@ async function saveAppState() {
   function restorePanelWidths(data) {
     const sidebar = Number(data?.sidebarWidth);
     if (Number.isFinite(sidebar) && sidebar >= 180 && sidebar <= 480) {
-      state.sidebarWidth = Math.round(sidebar);
+      // 旧版默认宽度（236 / 246）在第一次加载时升级到新的 280 默认；迁移只做一次。
+      const isLegacyDefault = sidebar === 236 || sidebar === 246;
+      const needsMigration = !data?.sidebarWidthVersion;
+      state.sidebarWidth = isLegacyDefault && needsMigration
+        ? SIDEBAR_DEFAULT_WIDTH
+        : Math.round(sidebar);
     }
   }
 
@@ -3189,27 +3196,7 @@ function exportDropdownHtml(id, extraClass = '') {
   `;
 }
 
-/**
- * 写作视图下拉：专注 / 打字机 / 只读。
- * 三个都只是 UI 状态（藏侧栏、暗化别的块、光标行居中、禁止编辑），不碰文档模型。
- */
-function viewModeDropdownHtml() {
-  const item = (mode, icon, labelKey, hintKey) => `
-    <button class="export-item view-mode-item" type="button" data-view-mode="${mode}" aria-pressed="${state.viewModes?.[mode] ? 'true' : 'false'}">
-      <svg data-lucide="${icon}" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-      <span class="view-mode-label">${t(labelKey)}</span>
-      <span class="view-mode-check">${state.viewModes?.[mode] ? '✓' : ''}</span>
-      <span class="view-mode-hint">${t(hintKey)}</span>
-    </button>`;
-  return `
-    <div class="export-dropdown export-dropdown-up hidden" id="view-mode-dropdown">
-      ${item('focus', 'target', 'main.viewMode.focus', 'main.viewMode.focusHint')}
-      ${item('typewriter', 'align-center', 'main.viewMode.typewriter', 'main.viewMode.typewriterHint')}
-      ${item('readOnly', 'lock', 'main.viewMode.readOnly', 'main.viewMode.readOnlyHint')}
-    </div>`;
-}
-
-// 底部状态栏的字数按钮 + 点击展开的统计面板
+// 标题栏的字数按钮 + 点击展开的统计面板
 function wordStatsHtml(stats) {
   const row = (id, key, labelKey) => `
                 <div class="word-stats-row">
@@ -3245,10 +3232,10 @@ function renderEditor() {
   const stats = computeStats(state.currentContent || '');
   const hasDoc = !!state.currentDoc;
 
-  // 底部状态栏左下角的侧栏开关（有文档 / 无文档 共用，位置固定）
+  // 标题栏左侧的侧栏开关（有文档 / 无文档 共用，位置固定）
   const sidebarToggleHtml = `
           <button class="sidebar-icon${state.sidebarCollapsed ? '' : ' is-active'}" id="btn-toggle-panel" type="button" title="${t('main.toggleSidebar')}" data-i18n-title="main.toggleSidebar" aria-pressed="${state.sidebarCollapsed ? 'false' : 'true'}">
-            <svg data-lucide="panel-left" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
+            <svg data-lucide="panel-left" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
           </button>`;
 
   // Build file tree (recursive from state.docTree)
@@ -3260,9 +3247,26 @@ function renderEditor() {
   if (hasDoc) {
     rightPanelHtml = `
       <header class="app-panel editor-titlebar" id="editor-view-titlebar">
-        <div class="editor-titlebar-document">
-          <div class="editor-document-copy">
-            <span class="editor-document-name" id="editor-title">${escapeHtml(name)}.md${state.isDirty ? ' *' : ''}</span>
+        <div class="tb-left">${sidebarToggleHtml}</div>
+        <div class="editor-titlebar-document" title="${state.isDirty ? t('common.unsaved') : t('common.saved')}">
+          <i class="save-dot${state.isDirty ? ' is-dirty' : ''}" id="editor-save-dot"></i>
+          <span class="editor-document-name" id="editor-title">${escapeHtml(name)}.md</span>
+        </div>
+        <div class="tb-right">
+          ${wordStatsHtml(stats)}
+          <div class="editor-titlebar-actions">
+            <button class="sidebar-icon" id="mode-indicator" type="button" title="${state.sourceMode ? t('main.mode.source') : t('main.mode.preview')}" data-i18n-title="${state.sourceMode ? 'main.mode.source' : 'main.mode.preview'}">
+              <svg data-lucide="${state.sourceMode ? 'code' : 'eye'}" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
+            </button>
+            <button class="sidebar-icon" id="btn-history" title="${t('main.history')}">
+              <svg data-lucide="history" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
+            </button>
+            <div class="export-wrapper" id="export-wrapper">
+              <button class="sidebar-icon" id="btn-export" data-export-button title="${t('main.export')}">
+                <svg data-lucide="download" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
+              </button>
+              ${exportDropdownHtml('export-dropdown', 'export-dropdown-up')}
+            </div>
           </div>
         </div>
       </header>
@@ -3281,43 +3285,15 @@ function renderEditor() {
           </div>
         </div>
         <textarea class="app-panel editor-source" id="editor-source" spellcheck="false">${escapeHtml(state.currentContent || '')}</textarea>
-      </div>
-
-      <footer class="app-panel editor-statusbar statusbar">
-        <div class="statusbar-left">
-          ${sidebarToggleHtml}
-        </div>
-        <div class="statusbar-right">
-          ${wordStatsHtml(stats)}
-          <span class="statusbar-divider">|</span>
-          <button class="sidebar-icon" id="mode-indicator" type="button" title="${state.sourceMode ? t('main.mode.source') : t('main.mode.preview')}" data-i18n-title="${state.sourceMode ? 'main.mode.source' : 'main.mode.preview'}">
-            <svg data-lucide="${state.sourceMode ? 'code' : 'eye'}" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-          </button>
-          <div class="editor-titlebar-actions">
-            <div class="export-wrapper" id="view-mode-wrapper">
-              <button class="sidebar-icon" id="btn-view-mode" type="button" title="${t('main.viewMode')}" data-i18n-title="main.viewMode">
-                <svg data-lucide="target" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-              </button>
-              ${viewModeDropdownHtml()}
-            </div>
-            <button class="sidebar-icon" id="btn-history" title="${t('main.history')}">
-              <svg data-lucide="history" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-            </button>
-            <button class="sidebar-icon" id="btn-delete-doc" title="${t('main.delete')}">
-              <svg data-lucide="trash-2" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-            </button>
-            <div class="export-wrapper" id="export-wrapper">
-              <button class="sidebar-icon" id="btn-export" data-export-button title="${t('main.export')}">
-                <svg data-lucide="download" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-              </button>
-              ${exportDropdownHtml('export-dropdown', 'export-dropdown-up')}
-            </div>
-          </div>
-        </div>
-      </footer>`;
+      </div>`;
   } else {
-    // 无文档时的欢迎面板
+    // 无文档时的欢迎面板（标题栏只保留侧栏开关，和原型一样不再有状态栏）
     rightPanelHtml = `
+      <header class="app-panel editor-titlebar" id="editor-view-titlebar">
+        <div class="tb-left">${sidebarToggleHtml}</div>
+        <div class="editor-titlebar-document"></div>
+        <div class="tb-right"></div>
+      </header>
       <div class="app-panel welcome-panel" id="welcome-panel">
         <div class="welcome-panel-inner welcome-dashboard">
           ${brandHeroHtml(getSetting('appearance.logo', DEFAULT_LOGO_ID))}
@@ -3350,13 +3326,7 @@ function renderEditor() {
             </button>
           </div>
         </div>
-      </div>
-
-      <footer class="app-panel editor-statusbar statusbar">
-        <div class="statusbar-left">
-          ${sidebarToggleHtml}
-        </div>
-      </footer>`;
+      </div>`;
   }
 
   $app.innerHTML = `
@@ -3370,42 +3340,38 @@ function renderEditor() {
             </div>
           </header>
           <nav class="workspace-nav workspace-nav-primary" aria-label="文档导航">
-            <button class="workspace-nav-item active" type="button" data-workspace-nav="files">
-              <svg data-lucide="folder" width="15" height="15"></svg>
-              <span data-i18n="main.nav.files">${t('main.nav.files')}</span>
+            <div class="workspace-nav-tabs">
+              <button class="workspace-nav-item active" type="button" data-workspace-nav="files" title="${t('main.nav.files')}" data-i18n-title="main.nav.files" aria-label="${t('main.nav.files')}">
+                <svg data-lucide="folder" width="15" height="15"></svg>
+                <span data-i18n="main.nav.files">${t('main.nav.files')}</span>
+              </button>
+              <button class="workspace-nav-item" type="button" data-workspace-nav="outline" title="${t('main.nav.outline')}" data-i18n-title="main.nav.outline" aria-label="${t('main.nav.outline')}">
+                <svg data-lucide="list" width="15" height="15"></svg>
+                <span data-i18n="main.nav.outline">${t('main.nav.outline')}</span>
+              </button>
+            </div>
+            <button class="sidebar-icon" id="sidebar-search-btn" title="${t('main.search')}" data-i18n-title="main.search">
+              <svg data-lucide="search" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
             </button>
-            <button class="workspace-nav-item" type="button" data-workspace-nav="outline">
-              <svg data-lucide="list" width="15" height="15"></svg>
-              <span data-i18n="main.nav.outline">${t('main.nav.outline')}</span>
+            <button class="sidebar-icon" id="sidebar-new-file-btn" title="${t('fileTree.newFile')}" data-i18n-title="fileTree.newFile">
+              <svg data-lucide="file-plus" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
             </button>
           </nav>
           <div class="sidebar-document-context" id="sidebar-document-context">
-            <div class="sidebar-context-header">
-              <div class="sidebar-context-title">
-                <span class="sidebar-section-kicker" id="sidebar-section-kicker">FILES</span>
-                <span class="sidebar-section-title" id="sidebar-section-title" data-i18n="main.files">${t('main.files')}</span>
-              </div>
-              <button class="sidebar-icon" id="sidebar-search-btn" title="${t('main.search')}" data-i18n-title="main.search">
-                <svg data-lucide="search" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-              </button>
-              <button class="sidebar-icon" id="sidebar-new-file-btn" title="${t('fileTree.newFile')}" data-i18n-title="fileTree.newFile">
-                <svg data-lucide="file-plus" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
-              </button>
-            </div>
             <div class="sidebar-search hidden" id="sidebar-search">
               <svg data-lucide="search" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
               <input type="text" class="sidebar-search-input" id="sidebar-search-input" placeholder="${t('main.searchContent')}" data-i18n-placeholder="main.searchContent" />
             </div>
             <div class="sidebar-search-results hidden" id="sidebar-search-results"></div>
             <nav class="file-tree-nav" id="file-tree-nav">
-              ${fileTreeHtml || `<div class="sidebar-empty">${t('main.openFolder')}</div>`}
+              ${fileTreeHtml || `<div class="sidebar-empty">${t('main.sidebarEmpty')}</div>`}
             </nav>
             <div class="file-tree-outline hidden" id="file-tree-outline">
               <div class="outline-list" id="outline-list"></div>
             </div>
           </div>
           <nav class="workspace-nav workspace-nav-footer" aria-label="应用导航">
-            <button class="workspace-nav-item" type="button" data-workspace-nav="settings">
+            <button class="workspace-nav-item" type="button" data-workspace-nav="settings" title="${t('main.nav.settings')}" aria-label="${t('main.nav.settings')}">
               <svg data-lucide="settings" width="15" height="15"></svg>
               <span data-i18n="main.nav.settings">${t('main.nav.settings')}</span>
             </button>
@@ -3661,6 +3627,22 @@ function setWorkspacePanel(panel) {
     return;
   }
 
+}
+
+/**
+ * 设置是独立窗口：主窗口只负责把它叫出来，再把焦点交过去。
+ * 浏览器里没有原生窗口，退回原来的整窗口内嵌设置。
+ */
+async function openSettingsWindow() {
+  if (typeof storage.openSettingsWindow === 'function') {
+    try {
+      const opened = await storage.openSettingsWindow();
+      if (opened) return;
+    } catch (error) {
+      console.warn('打开设置窗口失败，退回内嵌设置:', error);
+    }
+  }
+  setWorkspacePanel('settings');
 }
 
 function ensureFindReplacePanel() {
@@ -4160,8 +4142,8 @@ function generateOutline() {
 }
 
 // 文件树侧栏宽度约束
-const SIDEBAR_DEFAULT_WIDTH = 250;
-const SIDEBAR_MIN_WIDTH = 180;
+const SIDEBAR_DEFAULT_WIDTH = 280;
+const SIDEBAR_MIN_WIDTH = 220;
 const SIDEBAR_MAX_WIDTH = 480;
 
 // 侧栏宽度由 CSS 变量驱动，把手据此定位（与首页最近文档面板同构）
@@ -4231,12 +4213,6 @@ function applyViewModes() {
   root.dataset.typewriterMode = modes.typewriter ? 'true' : 'false';
   root.dataset.readOnlyMode = modes.readOnly ? 'true' : 'false';
 
-  const trigger = qs('#btn-view-mode');
-  if (trigger) {
-    trigger.classList.toggle('is-active', Boolean(modes.focus || modes.typewriter || modes.readOnly));
-    trigger.setAttribute('aria-pressed', String(Boolean(modes.focus || modes.typewriter || modes.readOnly)));
-  }
-
   if (modes.readOnly) {
     // 立刻收回已经激活的编辑块，不然切换后还能继续敲字
     qs('#block-editor')?.querySelectorAll('.block-rendered').forEach(element => {
@@ -4249,22 +4225,12 @@ function applyViewModes() {
   if (modes.typewriter) keepCaretCentered();
 }
 
-function syncViewModeMenu() {
-  qs('#view-mode-dropdown')?.querySelectorAll('[data-view-mode]').forEach(item => {
-    const on = Boolean(state.viewModes?.[item.dataset.viewMode]);
-    item.setAttribute('aria-pressed', String(on));
-    const check = item.querySelector('.view-mode-check');
-    if (check) check.textContent = on ? '✓' : '';
-  });
-}
-
 function toggleViewMode(mode) {
   if (!state.viewModes || !(mode in state.viewModes)) return;
   state.viewModes[mode] = !state.viewModes[mode];
   // 只读和源码模式互斥：源码区本来就是直接改文本
   if (mode === 'readOnly' && state.viewModes.readOnly && state.sourceMode) toggleSourceMode();
   applyViewModes();
-  syncViewModeMenu();
   void saveAppState();
 }
 
@@ -4475,7 +4441,7 @@ function paletteCommands() {
     command('view.find', t('shortcut.find.label'), needsEditor(() => openFindReplace()), { group: t('palette.groupView'), shortcut: shortcutHint('find', 'Cmd+F'), keywords: ['find', 'search'] }),
     command('view.replace', t('shortcut.replace.label'), needsEditor(() => openFindReplace({ replace: true })), { group: t('palette.groupView'), shortcut: shortcutHint('replace', 'Cmd+H'), keywords: ['replace'] }),
     command('view.history', t('main.history'), needsDoc(() => { void openHistoryPanel(); }), { group: t('palette.groupView'), keywords: ['history', 'version', '历史', '版本'] }),
-    command('view.settings', t('shortcut.openSettings.label'), () => setWorkspacePanel('settings'), { group: t('palette.groupView'), shortcut: shortcutHint('openSettings', 'Cmd+,'), keywords: ['settings'] }),
+    command('view.settings', t('shortcut.openSettings.label'), () => { void openSettingsWindow(); }, { group: t('palette.groupView'), shortcut: shortcutHint('openSettings', 'Cmd+,'), keywords: ['settings'] }),
 
     // 导出
     command('export.pdf', t('main.export.pdf'), needsDoc(() => { void handleExportWithPlugins('pdf'); }), { group: t('palette.groupExport'), keywords: ['export pdf'] }),
@@ -4722,7 +4688,7 @@ async function openHistoryPanel() {
           <p class="history-subtitle" id="history-subtitle">${escapeHtml(state.currentDoc?.name || '')}</p>
         </div>
         <button class="sidebar-icon" type="button" id="history-close" title="${escapeHtml(t('history.close'))}" aria-label="${escapeHtml(t('history.close'))}">
-          <svg data-lucide="x" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.6"></svg>
+          <svg data-lucide="x" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>
         </button>
       </header>
       <div class="history-body">
@@ -4838,30 +4804,33 @@ async function clearHistorySnapshots() {
 }
 
 function hookEditorEvents() {
-  // 左侧导航切换
+  // 左侧导航切换（设置走独立窗口，其余仍在本窗口内切面板）
   document.querySelectorAll('[data-workspace-nav]').forEach(item => {
-    item.addEventListener('click', () => setWorkspacePanel(item.dataset.workspaceNav));
+    item.addEventListener('click', () => {
+      if (item.dataset.workspaceNav === 'settings') {
+        void openSettingsWindow();
+        return;
+      }
+      setWorkspacePanel(item.dataset.workspaceNav);
+    });
   });
 
   // 面板开关（折叠/展开文件树侧栏）
   qs('#btn-toggle-panel')?.addEventListener('click', toggleSidebarPanel);
 
-  // 锚定浮层：导出下拉 / 视图模式下拉 / 字数统计面板，统一走 Popover 原语。
+  // 锚定浮层：导出下拉 / 字数统计面板，统一走 Popover 原语。
   overlayPopovers.forEach(p => p.detach());
   overlayPopovers = [];
 
-  const viewTrigger = qs('#btn-view-mode');
-  const viewMenu = qs('#view-mode-dropdown');
   const statsTrigger = qs('#btn-word-stats');
 
   const exportPopover = createPopover({ trigger: '#btn-export', menu: '#export-dropdown' });
-  const viewPopover = createPopover({ trigger: viewTrigger, menu: viewMenu });
   const statsPopover = createPopover({
     trigger: statsTrigger,
     menu: '#word-stats-panel',
     onClose: () => statsTrigger?.classList.remove('is-active'),
   });
-  overlayPopovers.push(exportPopover, viewPopover, statsPopover);
+  overlayPopovers.push(exportPopover, statsPopover);
 
   const closeSiblingPopovers = (except) => {
     for (const popover of overlayPopovers) {
@@ -4881,20 +4850,6 @@ function hookEditorEvents() {
     exportPopover.close();
     void handleExportWithPlugins(format);
     lucideIcons();
-  });
-
-  viewTrigger?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeSiblingPopovers(viewPopover);
-    viewPopover.toggle();
-    if (viewPopover.isOpen()) syncViewModeMenu();
-  });
-  viewMenu?.addEventListener('click', (e) => {
-    const item = e.target.closest('[data-view-mode]');
-    if (!item) return;
-    e.stopPropagation();
-    toggleViewMode(item.dataset.viewMode);
-    viewPopover.close();
   });
 
   statsTrigger?.addEventListener('click', (e) => {
@@ -5054,7 +5009,7 @@ function toggleSourceMode() {
     autoResizeTextarea(sourceEditor);
     sourceEditor.focus();
     if (modeIndicator) {
-      modeIndicator.innerHTML = `<svg data-lucide="code" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>`;
+      modeIndicator.innerHTML = `<svg data-lucide="code" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>`;
       modeIndicator.title = t('main.mode.source');
       modeIndicator.dataset.i18nTitle = 'main.mode.source';
       lucideIcons();
@@ -5085,7 +5040,7 @@ function toggleSourceMode() {
     activateBlock(restoreIndex);
     restoreBlockSelection();
     if (modeIndicator) {
-      modeIndicator.innerHTML = `<svg data-lucide="eye" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.5"></svg>`;
+      modeIndicator.innerHTML = `<svg data-lucide="eye" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"></svg>`;
       modeIndicator.title = t('main.mode.preview');
       modeIndicator.dataset.i18nTitle = 'main.mode.preview';
       lucideIcons();
@@ -5594,9 +5549,17 @@ function updateTitleDirty() {
   void SetPendingChanges(state.isDirty ? 1 : 0, state.currentDoc?.name || `${t('main.untitled')}.md`);
   updateConflictBar();
   const titleEl = qs('#editor-title');
+  const titleBar = qs('#editor-view-titlebar .editor-titlebar-document');
+  const saveDot = qs('#editor-save-dot');
+  if (saveDot) saveDot.classList.toggle('is-dirty', Boolean(state.isDirty));
+  if (titleBar) {
+    const label = state.isDirty ? t('common.unsaved') : t('common.saved');
+    titleBar.setAttribute('title', label);
+    titleBar.setAttribute('aria-label', label);
+  }
   if (!titleEl) return;
   const name = state.currentDoc ? fileNameWithoutExt(state.currentDoc.name) : t('main.untitled');
-  titleEl.textContent = `${name}.md${state.isDirty ? ' *' : ''}`;
+  titleEl.textContent = `${name}.md`;
 }
 
 async function restoreDocumentSnapshot(snapshot) {
@@ -5763,6 +5726,19 @@ async function init() {
   try { await onEvent('menu:save', () => { saveCurrentDoc(false); }); } catch (e) {}
   try { await onEvent('menu:saveas', () => { saveCurrentDoc(true); }); } catch (e) {}
 
+  // 设置窗口里改完（主题/材质/字体/语言/密度），主窗口重新加载同一份设置再应用。
+  // 语言变化由 applySettings 内部派发的 app-language-change 负责重绘，这里不重复渲染。
+  try {
+    await onEvent('settings:changed', async () => {
+      try {
+        const next = await loadSettings();
+        if (next) applySettings(next);
+      } catch (error) {
+        console.warn('同步设置失败:', error);
+      }
+    });
+  } catch (e) {}
+
   window.addEventListener('beforeunload', (event) => {
     if (!state.isDirty) return;
     event.preventDefault();
@@ -5798,7 +5774,7 @@ async function init() {
     }
     if (matchesShortcut(e, getSetting('shortcuts.openSettings', 'Cmd+,'))) {
       e.preventDefault();
-      setWorkspacePanel('settings');
+      void openSettingsWindow();
       return;
     }
     if (matchesShortcut(e, getSetting('shortcuts.toggleSidebar', 'Cmd+Shift+B'))) {
@@ -5821,6 +5797,12 @@ async function init() {
     state.viewModes = { ...state.viewModes, ...lastState.viewModes };
   }
   installViewModeRuntime();
+
+  // 设置窗口：Rust 侧 window_open_settings 写入 `?settings=1`，这扇窗只渲染设置。
+  if (new URLSearchParams(window.location.search).has('settings')) {
+    await openSettingsModal({ standalone: true });
+    return;
+  }
 
   // 每篇文档一个窗口：后台创建窗口时把文件路径写进 ?doc=，
   // 有这个参数就直接进编辑器，不经过首页。

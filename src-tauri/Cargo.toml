@@ -1,6 +1,6 @@
 [package]
 name = "primemark"
-version = "0.1.0"
+version = "0.1.4"
 description = "Prime Mark — local-first Markdown writing tool"
 authors = ["lishuo"]
 edition = "2021"
@@ -29,6 +29,11 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # PDF 文本层修复：解析/重写 ToUnicode CMap
 lopdf = "0.34"
 unicode-normalization = "0.1"
+
+# macOS：把原生红绿灯从窗口左上角（贴边）挪进侧栏浮层卡的标题区
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", features = ["CFCGTypes"] }
 
 [profile.release]
 codegen-units = 1

@@ -179,3 +179,13 @@ test('wysiwyg restores rendered formulas back to their TeX source', async () => 
   const block = await htmlToMarkdown('<p><span class="math-block" data-math-tex="\\int_0^1 x^2 dx"><span class="katex">x</span></span></p>');
   assert.match(block, /\$\$\\int_0\^1 x\^2 dx\$\$/);
 });
+
+test('wysiwyg restores mermaid figure back to a fenced diagram block', async () => {
+  // 回归：mermaid SVG 里的 <style> 文本一旦被当正文反推，会写回源码再渲染成裸 CSS。
+  const html =
+    '<div class="mermaid-figure" data-lang="mermaid" data-code="graph LR; A-->B">' +
+    '<svg><defs><style>#m1{fill:#333}</style></defs><g/></svg></div>';
+  const markdown = await htmlToMarkdown(html);
+  assert.match(markdown, /```mermaid\ngraph LR; A-->B\n```/);
+  assert.doesNotMatch(markdown, /fill:#333/);
+});

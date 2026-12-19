@@ -29,6 +29,29 @@ function loadMermaid() {
 
 let sequence = 0;
 
+// mermaid 给每张图的 SVG 注入一段 <style>，选择器按图 id 隔离。把这段 CSS 抽出来
+// 统一挂到 <head> 的共享样式里，不在可编辑区域里留 <style> 节点——否则回读
+// HTML→Markdown 时，样式文本会被当成正文写回源码，再渲染就变成一串裸 CSS。
+let sharedStyleEl = null;
+
+function adoptSvgStyle(svgString) {
+  const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+  let css = '';
+  let match;
+  while ((match = styleRe.exec(svgString))) {
+    css += match[1];
+  }
+  if (!css.trim()) return svgString;
+  const cleaned = svgString.replace(styleRe, '');
+  if (!sharedStyleEl) {
+    sharedStyleEl = document.createElement('style');
+    sharedStyleEl.dataset.mermaid = 'shared';
+    document.head.appendChild(sharedStyleEl);
+  }
+  sharedStyleEl.textContent += css;
+  return cleaned;
+}
+
 function markFailed(nodes, error) {
   for (const node of nodes) {
     node.classList.add('is-error');
@@ -64,7 +87,8 @@ export async function decorateMermaid(root) {
       const figure = document.createElement('div');
       figure.className = 'mermaid-figure';
       figure.dataset.lang = 'mermaid';
-      figure.innerHTML = svg;
+      figure.dataset.code = code;
+      figure.innerHTML = adoptSvgStyle(svg);
       node.replaceWith(figure);
     } catch (error) {
       node.classList.add('is-error');

@@ -164,7 +164,13 @@ Pushing a `v*` tag triggers `.github/workflows/release.yml`:
 1. `verify` runs the same checks as CI on Ubuntu.
 2. `package-macos` checks that the tag matches `src-tauri/tauri.conf.json`, runs `build/release-macos.sh`, and publishes a GitHub Release with the DMG, its `.sha256`, the updater artifacts, and `latest.json`; the release notes come from `CHANGELOG.md`.
 
-Two repository secrets are required: `TAURI_SIGNING_PRIVATE_KEY` (the minisign private key) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty string when the key has no password). The in-app updater reads `releases/latest/download/latest.json`, verifies the `.sig`, and replaces the app bundle in place.
+Two repository secrets are required: `TAURI_SIGNING_PRIVATE_KEY` (the minisign private key) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty string when the key has no password).
+
+To also publish each release to the data platform, add a `DATA_PLATFORM_PUBLISH_TOKEN` repository secret (and optionally a `DATA_PLATFORM_URL` repository variable; it defaults to `http://nas.codegrid.cn:8060`). The workflow runs `build/publish-to-data-platform.sh`; when the token is missing the publish step is skipped.
+
+### Software update source
+
+The in-app updater reads the data platform dynamic update manifest (`/open/softwareUpdate/tauri`, configured in `src-tauri/tauri.conf.json` with `clientId=idp_2p3vcop30b7gipby` and `channel=stable`), verifies the `.sig`, and replaces the app bundle in place. The production endpoint is `http://nas.codegrid.cn:8060`; `http://127.0.0.1:48060` remains as a local development fallback. The GitHub Release `latest.json` is the final fallback when the data platform is unreachable. `dangerousInsecureTransportProtocol` is enabled because production/data platform endpoints currently use HTTP.
 
 ## Data locations
 

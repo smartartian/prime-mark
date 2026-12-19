@@ -66,7 +66,7 @@ Wails 和 Tauri 都只是 WebView 宿主，外壳层没有代差；真正的差�
   菜单事件转成 `menu:save` / `menu:saveas` 事件，前端 `main.js` 原有的监听直接复用。
 - **Dock 图标**：Tauri v2 没有公开 API，走 `src-tauri/native/icon.m`（cc 编译的 ObjC 桥）调
   `NSApplication.setApplicationIconImage:`；macOS 26 起运行时图标不会被系统自动缩进，所以先按 824/1024 预缩进。
-- **软件更新**：Tauri updater + minisign，清单挂 `releases/latest/download/latest.json`。
+- **软件更新**：Tauri updater + minisign，清单走数据中台软件更新动态接口（`/open/softwareUpdate/tauri`），GitHub `latest.json` 作为兜底。
   安装后不自动重启，由提示里的「立即重启」触发。
 
 ## 旧外壳的下场

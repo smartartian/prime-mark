@@ -46,14 +46,23 @@ body{
 .wallpaper::before{width:56vw;height:56vw;left:-12vw;top:-16vw;background:radial-gradient(circle at 30% 30%,#9fb6e8,#c8d6f0 60%,transparent 72%)}
 .wallpaper::after{width:48vw;height:48vw;right:-10vw;bottom:-14vw;background:radial-gradient(circle at 60% 40%,#e8c9b0,#f0dcc8 55%,transparent 70%)}
 
-/* ---------- 顶栏 ---------- */
-.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-6);background:color-mix(in srgb,#ffffff 78%,transparent);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid var(--line-1)}
-.brand{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3);font-weight:600;color:var(--fg-1);flex:none}
+/* ---------- 外壳：左导航栏 + 右内容 ---------- */
+body{display:flex;min-height:100vh}
+.rail{flex:none;width:216px;display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-3);border-right:1px solid var(--line-1);background:color-mix(in srgb,#ffffff 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3);font-weight:600;color:var(--fg-1);flex:none;padding:0 var(--sp-2)}
 .brand-mark{width:22px;height:22px;border-radius:6px;background:var(--fg-1);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
-.tabs{display:flex;gap:var(--sp-1);margin-left:var(--sp-4);padding:2px;border-radius:var(--r-pill);background:rgba(0,0,0,.05);overflow-x:auto}
-.tab{appearance:none;border:0;background:transparent;cursor:pointer;white-space:nowrap;padding:6px 14px;border-radius:var(--r-pill);font:inherit;font-size:var(--fs-2);color:var(--fg-3);transition:background var(--glass-ms),color var(--glass-ms)}
-.tab[aria-selected="true"]{background:#fff;color:var(--fg-1);box-shadow:0 1px 3px rgba(0,0,0,.10)}
-.topbar-note{margin-left:auto;font-size:var(--fs-1);font-family:var(--mono);color:var(--fg-4);flex:none}
+.rail-nav{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp-5)}
+.tab{appearance:none;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;gap:var(--sp-2);padding:9px 12px;border-radius:var(--r-1);font:inherit;font-size:var(--fs-2);color:var(--fg-3);text-align:left;transition:background var(--glass-ms),color var(--glass-ms)}
+.tab:hover{background:rgba(0,0,0,.05)}
+.tab[aria-selected="true"]{background:#fff;color:var(--fg-1);font-weight:600;box-shadow:0 1px 2px rgba(16,18,24,.08),0 4px 12px -6px rgba(16,18,24,.14)}
+.rail-note{margin-top:auto;padding:0 var(--sp-2);font-size:var(--fs-1);font-family:var(--mono);color:var(--fg-4)}
+.stage{flex:1;min-width:0;display:block;position:relative}
+@media (max-width:900px){
+  body{flex-direction:column}
+  .rail{width:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:var(--sp-3)}
+  .rail-nav{flex-direction:row;margin-top:0;flex:1}
+  .rail-note{margin-top:0}
+}
 
 /* ---------- 视图容器 ---------- */
 .view{display:none;position:relative;z-index:1;padding:var(--sp-6)}
@@ -70,13 +79,20 @@ body{
 .appwin.is-unfocused .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--surface) 92%,transparent)}
 
 /* ============================================================ 应用窗口 */
-.appwin{border-radius:var(--r-3);overflow:hidden;background:linear-gradient(135deg,#eceff7 0%,#f3f1ec 55%,#eef2f6 100%);box-shadow:var(--shadow-2),0 0 0 1px rgba(0,0,0,.08);transition:background var(--glass-ms) ease}
+.appwin{border-radius:var(--r-3);overflow:hidden;background:linear-gradient(135deg,#eceff7 0%,#f3f1ec 55%,#eef2f6 100%);box-shadow:0 0 0 1px rgba(16,18,24,.07),0 2px 6px rgba(16,18,24,.05),0 18px 44px -18px rgba(16,18,24,.26),0 52px 104px -44px rgba(16,18,24,.22);transition:background var(--glass-ms) ease}
 .appwin.is-native{background:transparent}
-.win-titlebar{height:44px;display:flex;align-items:center;gap:var(--sp-3);padding:0 var(--sp-4);border:0;border-bottom:1px solid var(--glass-stroke);border-radius:0}
+.win-titlebar{height:44px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--sp-3);padding:0 var(--sp-4);border:0;border-radius:0}
+.save-dot{width:5px;height:5px;border-radius:50%;background:var(--success);flex:none;display:block}
+.tb-left{grid-column:1;justify-self:start;display:flex;align-items:center}
+.tb-left .icon-btn.is-active{background:var(--surface-sunken);color:var(--fg-1)}
+.win-body.sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)}
+.win-body.sidebar-collapsed .win-sidebar{margin:0;border:0;padding:0;overflow:hidden;box-shadow:none;width:0;min-width:0}
+.tb-right{grid-column:3;justify-self:end;display:flex;align-items:center;gap:10px;white-space:nowrap;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4)}
+.tb-right .win-actions{margin-left:8px}
 .dots{display:flex;gap:6px}
 .dots i{width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.16);display:block}
 .dots i:nth-child(1){background:#ec6a5e}.dots i:nth-child(2){background:#f4bf4f}.dots i:nth-child(3){background:#61c554}
-.docname{flex:1;text-align:center;font-size:var(--fs-2);color:var(--fg-3);letter-spacing:.01em}
+.docname{grid-column:2;justify-self:center;display:flex;align-items:center;gap:7px;min-width:0;text-align:center;font-size:var(--fs-2);color:var(--fg-3);letter-spacing:.01em;white-space:nowrap}
 .docname .dirty{color:var(--fg-4)}
 .win-actions{display:flex;gap:var(--sp-2);color:var(--fg-4)}
 .icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -84,21 +100,32 @@ body{
 .icon-btn:hover{background:rgba(0,0,0,.06);color:var(--fg-2)}
 .icon-btn.is-active{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 
-.win-body{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:520px}
+.win-body{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:520px;background:var(--surface)}
+/* 透出桌面：窗底让位，玻璃才透得到壁纸 */
+.appwin.is-native .win-body{background:transparent}
+/* 标题栏与状态栏只覆盖右栏（正文列）：侧栏通高，红绿灯落到侧栏顶部 */
+.win-main{display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.sb-dots{height:44px;flex:none;align-items:center;margin:calc(var(--sp-3) * -1) calc(var(--sp-3) * -1) var(--sp-2);padding:0 var(--sp-4)}
 .win-sidebar{border:0;border-right:1px solid var(--glass-stroke);border-radius:0;padding:var(--sp-3) var(--sp-3) var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2)}
+/* 侧栏作为独立浮层卡：四周留白、圆角、投影，工具行贴顶 */
+.win-sidebar.is-card{--sb-gap:8px;margin:var(--sb-gap);border:1px solid var(--glass-stroke);border-radius:calc(var(--r-3) - var(--sb-gap));box-shadow:0 1px 2px rgba(16,18,24,.04),0 8px 20px -14px rgba(16,18,24,.24);padding:0 var(--sp-3) var(--sp-3);gap:var(--sp-2);background:color-mix(in srgb,var(--surface-sunken) var(--glass-tint),transparent)}
+.win-sidebar.is-card .sb-dots{height:40px;margin:0;padding:0}
+.win-sidebar.is-card .sb-head{padding:0 2px 0 2px}
 .sb-nav{display:flex;gap:2px;padding:2px;border-radius:7px;background:rgba(0,0,0,.05)}
 .sb-nav-item{appearance:none;flex:1;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 0;border-radius:5px;font:inherit;font-size:var(--fs-1);color:var(--fg-3)}
 .sb-nav-item[aria-selected="true"]{background:#fff;color:var(--fg-1);box-shadow:0 1px 2px rgba(0,0,0,.10)}
 .sb-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 var(--sp-1)}
-.sb-head b{font-size:var(--fs-2);font-weight:600;color:var(--fg-2)}
+.sb-head b{font-size:var(--fs-3);font-weight:600;color:var(--fg-2)}
+.sb-head span{font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4)}
 .sb-head .sb-tools{display:flex;gap:2px}
 .sb-search{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;background:rgba(0,0,0,.05)}
 .sb-search input{flex:1;border:0;background:transparent;font:inherit;font-size:var(--fs-2);color:var(--fg-1);outline:none;min-width:0}
 .sb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
-.sb-item{display:flex;align-items:center;gap:var(--sp-2);padding:7px var(--sp-2);border-radius:7px;font-size:var(--fs-2);color:var(--fg-2);cursor:default}
+.sb-item{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:8px;font-size:var(--fs-2);color:var(--fg-2);cursor:default}
 .sb-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-item em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4)}
-.sb-item.is-active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg-1);font-weight:500}
+.sb-item:hover{background:rgba(16,18,24,.035)}
+.sb-item.is-active{background:color-mix(in srgb,var(--accent) 12%,#fff 20%);color:var(--fg-1);font-weight:500;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent)}
 .sb-item.is-active em{color:var(--accent)}
 .sb-item.dir{color:var(--fg-3)}
 .sb-divider{height:1px;background:var(--line-1);margin:var(--sp-1) var(--sp-2)}
@@ -119,35 +146,99 @@ body{
 .outline li.is-active .dot{background:var(--accent)}
 .outline-empty{font-size:var(--fs-2);color:var(--fg-4);padding:var(--sp-2)}
 
-.win-editor{position:relative;padding:var(--sp-8) var(--sp-8) 64px;background:var(--surface)}
+.win-editor{position:relative;padding:var(--sp-8) var(--sp-8) 64px;background:var(--surface);flex:1}
 .paper{max-width:min(46rem,100%);margin:0 auto;color:var(--fg-2)}
-.paper h1{font-size:var(--fs-6);line-height:1.35;font-weight:600;color:var(--fg-1);margin:0 0 var(--sp-3);letter-spacing:-.01em}
-.paper .meta{font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4);margin:0 0 var(--sp-5)}
-.paper h2{font-size:var(--fs-4);font-weight:600;color:var(--fg-1);margin:var(--sp-6) 0 var(--sp-2)}
-.paper p{font-size:var(--fs-5);line-height:1.85;margin:0 0 var(--sp-3)}
+.paper h1{font-size:var(--fs-6);line-height:1.32;font-weight:600;color:var(--fg-1);margin:0 0 10px;letter-spacing:0}
+.paper .meta{font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4);margin:0 0 var(--sp-6)}
+.paper h2{font-size:19px;line-height:1.4;font-weight:600;color:var(--fg-1);margin:var(--sp-6) 0 var(--sp-2)}
+.paper p{font-size:var(--fs-5);line-height:1.9;margin:0 0 14px;overflow-wrap:anywhere}
 .paper ul{margin:0 0 var(--sp-3);padding-left:var(--sp-5);font-size:var(--fs-5);line-height:1.85}
 .paper li{margin-bottom:var(--sp-1)}
-.paper blockquote{margin:var(--sp-4) 0;padding:var(--sp-1) 0 var(--sp-1) var(--sp-4);border-left:2px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--fg-3);font-size:var(--fs-5);line-height:1.75}
+.paper blockquote blockquote{margin:var(--sp-3) 0 0;padding:2px 0 2px 12px;border-left:2px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:0;background:none;font-size:var(--fs-3);line-height:1.7;color:var(--fg-4)}
+.paper blockquote{margin:var(--sp-5) 0;padding:12px 16px;border-left:3px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:0 var(--r-1) var(--r-1) 0;background:color-mix(in srgb,var(--accent) 5%,transparent);color:var(--fg-3);font-size:var(--fs-5);line-height:1.8}
 .paper code{font-family:var(--mono);font-size:13px;background:var(--surface-sunken);padding:1px 5px;border-radius:4px}
-.paper pre{background:var(--surface-sunken);border-radius:var(--r-1);padding:var(--sp-3);margin:0 0 var(--sp-3);overflow:auto}
+.paper pre{background:#f6f7f9;border:1px solid var(--line-1);border-radius:var(--r-2);padding:14px 16px;margin:0 0 var(--sp-4);overflow:auto}
 .paper pre code{background:none;padding:0;font-size:12px;line-height:1.7}
+.paper h3{font-size:16px;line-height:1.5;font-weight:600;color:var(--fg-1);margin:var(--sp-5) 0 6px}
+.paper ol{margin:0 0 var(--sp-3);padding-left:var(--sp-5);font-size:var(--fs-5);line-height:1.85}
+.paper ul ul,.paper ol ul{margin:var(--sp-1) 0 0;padding-left:var(--sp-5);font-size:var(--fs-4);line-height:1.75;color:var(--fg-3)}
+.paper h4{font-size:14px;line-height:1.5;font-weight:600;color:var(--fg-3);margin:var(--sp-4) 0 4px}
+.paper h5{font-size:13px;line-height:1.5;font-weight:600;color:var(--fg-3);margin:var(--sp-3) 0 2px}
+.paper h6{font-size:12px;line-height:1.5;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-4);margin:var(--sp-3) 0 2px}
+.paper li::marker{color:var(--fg-4)}
+.paper strong{font-weight:600;color:var(--fg-1)}
+.paper em{font-style:italic;color:var(--fg-1)}
+.paper del{color:var(--fg-4);text-decoration-thickness:1px}
+.paper mark{background:color-mix(in srgb,#f4c95d 38%,transparent);color:inherit;padding:0 .18em;border-radius:3px}
+.paper a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 32%,transparent);overflow-wrap:anywhere}
+.paper a:hover{border-bottom-color:var(--accent)}
+.paper kbd{font-family:var(--mono);font-size:12px;line-height:1;padding:3px 5px;margin:0;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;background:var(--surface);color:var(--fg-3)}
+.paper hr{border:0;border-top:1px solid var(--line-1);margin:var(--sp-6) 0}
+.paper .table-wrap{margin:0 0 var(--sp-5);border:1px solid var(--line-1);border-radius:var(--r-2);overflow:hidden;background:var(--surface)}
+.paper table{width:100%;border-collapse:collapse;font-size:var(--fs-3)}
+.paper th{padding:9px 14px;background:var(--surface-sunken);border-bottom:1px solid var(--line-1);font-size:var(--fs-2);font-weight:600;color:var(--fg-3);text-align:left;white-space:nowrap}
+.paper td{padding:10px 14px;border-bottom:1px solid var(--line-1);color:var(--fg-2)}
+.paper tbody tr:last-child td{border-bottom:0}
+.paper tbody tr:hover td{background:color-mix(in srgb,var(--accent) 3.5%,transparent)}
+.paper th.num,.paper td.num{text-align:right;white-space:nowrap;font-family:var(--mono);font-size:var(--fs-2);font-variant-numeric:tabular-nums}
+.paper th.c,.paper td.c{text-align:center;white-space:nowrap}
+.paper td.c code{font-size:var(--fs-2)}
+.paper th:first-child{width:44%}
+.paper .task{list-style:none;padding:0;margin:0 0 var(--sp-4)}
+.paper .task li{display:flex;align-items:flex-start;gap:9px;margin-bottom:7px;font-size:var(--fs-5);line-height:1.6;color:var(--fg-2)}
+.paper .task .box{width:15px;height:15px;margin-top:4px;border-radius:4px;border:1px solid var(--line-2);background:var(--surface);flex:none;position:relative}
+.paper .task .box.on{background:var(--accent);border-color:var(--accent)}
+.paper .task .box.on::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border-right:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(42deg)}
+.paper .task li.is-done span{color:var(--fg-4);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--fg-4) 55%,transparent);text-decoration-thickness:1px}
+.paper figure{margin:0 0 var(--sp-5)}
+.paper figure > svg,.paper figure > img{width:100%;height:auto;display:block;border:1px solid var(--line-1);border-radius:var(--r-2);background:var(--surface-sunken)}
+.paper .mermaid-figure{margin:0;padding:14px;border:1px solid var(--line-1);border-radius:var(--r-2);background:var(--surface);text-align:center;overflow-x:auto}
+.paper .mermaid-figure svg{width:100%;height:auto;display:block}
+.paper .math-inline{font-family:'Times New Roman',Georgia,serif;font-style:italic;font-size:1.03em;color:var(--fg-1);padding:0 1px}
+.paper .math-block{display:block;margin:var(--sp-4) 0;text-align:center;font-family:'Times New Roman',Georgia,serif;font-size:19px;line-height:2.4;color:var(--fg-1);overflow-x:auto}
+.paper .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 5px;font-size:.88em;line-height:1.18}
+.paper .frac > span:first-child{border-bottom:1px solid var(--fg-3);padding:0 8px 2px}
+.paper .frac > span:last-child{padding:2px 8px 0}
+.paper .tok-kw{color:#6b3fa0}
+.paper .tok-str{color:#a34a22}
+.paper .tok-fn{color:#1f6feb}
+.paper .tok-num{color:#8f5a00}
+.paper .tok-com{color:#8a8577;font-style:italic}
+.paper ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.paper .structured-view{margin:0 0 var(--sp-5);border:1px solid var(--line-1);border-radius:var(--r-2);background:var(--surface);overflow:hidden}
+.paper .structured-head{padding:6px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-4);border-bottom:1px solid var(--line-1);background:var(--surface-sunken)}
+.paper .structured-tree,.paper .structured-children{list-style:none;margin:0;padding:6px 12px;font-family:var(--mono);font-size:13px;line-height:1.8}
+.paper .structured-children{padding:0 0 0 14px;border-left:1px dashed var(--line-1);margin:0 0 0 4px}
+.paper .structured-key{color:var(--fg-1)}
+.paper .structured-key::after{content:': ';color:var(--fg-4)}
+.paper .structured-value{color:var(--fg-2);overflow-wrap:anywhere}
+.paper .structured-value.is-number{color:#2f7dd1}
+.paper .structured-value.is-boolean{color:#b06c1f}
+.paper .structured-value.is-null{color:var(--fg-4);font-style:italic}
+.paper .structured-value.is-string::before{content:'"'}
+.paper .structured-value.is-string::after{content:'"'}
+.paper .structured-meta{margin-left:6px;font-size:11px;color:var(--fg-4)}
+.paper .structured-branch>summary{cursor:pointer;list-style:none;display:flex;align-items:center}
+.paper .structured-branch>summary::-webkit-details-marker{display:none}
+.paper .structured-branch>summary::before{content:'▸';display:inline-block;width:12px;color:var(--fg-4);transition:transform .12s ease}
+.paper .structured-branch[open]>summary::before{transform:rotate(90deg)}
+.paper figcaption{margin-top:8px;text-align:center;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4);letter-spacing:.01em}
+.paper pre{position:relative}
+.paper pre[data-lang]::after{content:attr(data-lang);position:absolute;top:9px;right:12px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-4);opacity:.8}
+.paper .foot{font-size:var(--fs-2);color:var(--fg-4);line-height:2}
+.paper kbd + kbd{margin-left:3px}
 
 /* 外部修改冲突条 */
 .conflict-bar{display:flex;align-items:center;gap:var(--sp-3);margin:0 var(--sp-8) var(--sp-4);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-1);background:color-mix(in srgb,var(--warning) 10%,transparent);border:1px solid color-mix(in srgb,var(--warning) 28%,transparent);font-size:var(--fs-2)}
 .conflict-bar span{flex:1;color:var(--fg-2)}
 .conflict-bar .btn{padding:5px 12px}
 
-.win-status{height:32px;position:relative;z-index:5;display:flex;align-items:center;gap:var(--sp-3);padding:0 var(--sp-4);border:0;border-top:1px solid var(--glass-stroke);border-radius:0;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4)}
-.win-status .spacer{margin-left:auto}
-.win-status .pill{display:flex;align-items:center;gap:5px;color:var(--fg-3);font-family:var(--sans);font-size:var(--fs-2)}
-.win-status .dot{width:5px;height:5px;border-radius:50%;background:var(--success);display:inline-block}
-.status-actions{display:flex;align-items:center;gap:var(--sp-1)}
 
 /* 字数统计 */
 .stats-wrap{position:relative;font-family:var(--sans)}
-.stats-btn{appearance:none;border:0;background:transparent;cursor:pointer;font:inherit;font-size:var(--fs-2);color:var(--fg-3);padding:5px 8px;border-radius:6px}
+.stats-btn{appearance:none;border:0;background:transparent;cursor:pointer;font:inherit;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg-4);padding:4px 6px;border-radius:6px}
 .stats-btn:hover{background:rgba(0,0,0,.06)}
-.stats-panel{position:absolute;right:16px;bottom:48px;width:230px;border-radius:var(--r-2);background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow-1);padding:var(--sp-3);z-index:26}
+.stats-panel{position:absolute;right:16px;top:52px;width:230px;border-radius:var(--r-2);background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow-1);padding:var(--sp-3);z-index:26}
 .stats-panel h4{margin:0 0 var(--sp-2);font-size:var(--fs-2);color:var(--fg-1)}
 .stats-panel dl{margin:0;display:flex;flex-direction:column;gap:6px}
 .stats-panel dt{font-size:var(--fs-2);color:var(--fg-3)}
@@ -279,26 +370,6 @@ body{
 .home-recent-empty{display:block;padding:var(--sp-3) var(--sp-3);font-size:var(--fs-2);color:var(--fg-4)}
 .home-recent-empty small{display:block;margin-top:2px;font-size:var(--fs-1);color:var(--fg-4)}
 .home-drop{margin-top:var(--sp-4);width:100%;border:1.5px dashed var(--line-2);border-radius:var(--r-2);padding:var(--sp-4);text-align:center;font-size:var(--fs-2);color:var(--fg-4)}
-.welcome-shell{display:grid;place-items:center;align-content:center}
-.welcome-dashboard{width:min(600px,100%);display:flex;flex-direction:column;gap:22px}
-.welcome-hero{display:flex;align-items:center;gap:16px}
-.welcome-hero-copy h1{margin:0;font-size:var(--fs-6);font-weight:600;color:var(--fg-1)}
-.welcome-hero-copy p{margin:4px 0 0;font-size:var(--fs-2);color:var(--fg-4)}
-.welcome-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.welcome-card{display:flex;align-items:center;gap:12px;min-height:86px;padding:14px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-sunken);text-align:left;cursor:pointer;font:inherit}
-.welcome-card:hover{border-color:var(--accent);background:#fff}
-.welcome-card.folder{grid-column:1/-1}
-.wc-ico{width:34px;height:34px;flex:none;border-radius:8px;background:rgba(0,0,0,.05);display:grid;place-items:center;color:var(--accent)}
-.wc-copy{display:flex;flex-direction:column;gap:3px}
-.wc-copy strong{font-size:var(--fs-2);color:var(--fg-1)}
-.wc-copy small{font-size:var(--fs-1);color:var(--fg-4)}
-.wc-arrow{margin-left:auto;color:var(--fg-4)}
-.welcome-recent h3{margin:0 0 var(--sp-2);font-size:var(--fs-1);letter-spacing:.06em;text-transform:uppercase;color:var(--fg-4)}
-.welcome-recent ul{list-style:none;margin:0;display:flex;flex-direction:column;gap:2px}
-.welcome-recent li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px}
-.wr-ico{width:13px;height:13px;flex:none;color:var(--fg-4);fill:none;stroke:currentColor;stroke-width:1.5}
-.wr-name{flex:1;font-size:var(--fs-2);color:var(--fg-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wr-path{font-size:var(--fs-1);color:var(--fg-4);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-empty{margin-top:var(--sp-3);font-size:var(--fs-1);color:var(--fg-4);line-height:1.6;padding:0 var(--sp-1)}
 
 /* ============================================================ 设置界面 */
@@ -310,9 +381,6 @@ body{
 .set-nav-item.is-active{background:rgba(0,0,0,.06);color:var(--fg-1);font-weight:500}
 .set-nav-item .icon{width:14px;height:14px;color:var(--fg-4)}
 .set-main{padding:var(--sp-6) var(--sp-7) var(--sp-8);max-width:760px}
-.set-search{display:flex;align-items:center;gap:7px;margin-top:var(--sp-3);padding:7px 10px;border-radius:8px;border:1px solid var(--line-2);background:#fff}
-.set-search .icon{width:14px;height:14px;color:var(--fg-4);flex:none}
-.set-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:var(--fs-2);color:var(--fg-1)}
 .set-titlebar{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-3);margin-bottom:var(--sp-5)}
 .set-save{display:flex;align-items:center;gap:6px;font-size:var(--fs-1);color:var(--fg-3)}
 .set-save .dot{width:6px;height:6px;border-radius:50%;background:var(--success)}
@@ -350,6 +418,22 @@ body{
 .switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.28);transition:transform 160ms ease}
 .switch[aria-checked="true"]{background:var(--accent)}
 .switch[aria-checked="true"]::after{transform:translateX(16px)}
+
+input[type="range"]{width:100%;margin:0;accent-color:var(--accent);cursor:pointer;height:18px}
+
+/* ============================================================ 材质面板（右栏） */
+/* 原先这里没有样式定义，面板全靠浏览器默认排版：标题贴边、标签内联、滑杆撑满。
+   现按 ui-system §3.6 补齐：20px 内边距、16px 圆角、标题 15px、每项标签与数值同行。 */
+.panel{padding:var(--sp-5);border-radius:var(--r-3);overflow:visible;align-self:start;position:sticky;top:var(--sp-6);box-shadow:0 1px 2px rgba(16,18,24,.04),0 12px 28px -16px rgba(16,18,24,.22)}
+.panel h2{margin:0 0 var(--sp-4);font-size:var(--fs-4);font-weight:600;color:var(--fg-1);letter-spacing:-.01em}
+.ctrl{margin-bottom:var(--sp-4)}
+.ctrl:last-child{margin-bottom:0}
+.ctrl-label{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin-bottom:6px;font-size:var(--fs-2);color:var(--fg-3)}
+.ctrl-label b{margin-left:auto;font-family:var(--mono);font-size:var(--fs-1);font-weight:500;color:var(--fg-2);letter-spacing:0}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:28px;font-size:var(--fs-2);color:var(--fg-2)}
+.gauge{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:1px solid var(--line-1);display:grid;grid-template-columns:1fr auto;row-gap:3px;align-items:baseline;font-size:var(--fs-1);color:var(--fg-3)}
+.gauge b{font-family:var(--mono);font-weight:600;font-size:var(--fs-2);color:var(--fg-1)}
+.gauge .state{grid-column:1 / -1;font-family:var(--mono);color:var(--success)}
 
 /* 图标选择器 */
 .logo-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
@@ -483,32 +567,26 @@ body{
 
 <div class="wallpaper" aria-hidden="true"></div>
 
-<header class="topbar">
+<nav class="rail">
   <div class="brand"><span class="brand-mark">M</span><span>Prime Mark</span></div>
-  <div class="tabs" role="tablist">
+  <div class="rail-nav" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-view="material"><span>① 材质 · 可调玻璃</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="editor"><span>② 编辑器主界面</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="home"><span>③ 首页空状态</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="settings"><span>④ 设置规范</span></button>
   </div>
-  <div class="topbar-note"><span>v0.1.1 · UI prototype</span></div>
-</header>
+  <div class="rail-note"><span>v0.1.1 · UI prototype</span></div>
+</nav>
+<main class="stage">
 
 <!-- ============================================================ ① 材质 -->
 <section class="view is-active" id="view-material">
   <div class="layout">
     <div>
       <div class="appwin" id="appwin">
-        <div class="win-titlebar glass">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <div class="docname"><span>周报 · 数据治理平台.md</span></div>
-          <div class="win-actions">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14"/></svg>
-          </div>
-        </div>
         <div class="win-body">
-          <aside class="win-sidebar glass">
+          <aside class="win-sidebar glass is-card">
+            <div class="dots sb-dots"><i></i><i></i><i></i></div>
             <div class="sb-head"><b>工作区</b><span>~/Notes</span></div>
             <ul class="sb-list">
               <li class="sb-item is-active"><span>周报 · 数据治理平台.md</span><em>1.3k</em></li>
@@ -519,31 +597,146 @@ body{
               <li class="sb-item dir"><span>归档 / 2026-Q3</span><em>18</em></li>
               <li class="sb-item dir"><span>归档 / 2026-Q2</span><em>24</em></li>
             </ul>
+            <div class="sb-footer">
+              <button class="sb-nav-item" style="width:100%" data-pane="settings"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>设置</button>
+            </div>
           </aside>
-          <div class="win-editor">
+          <div class="win-main">
+            <div class="win-titlebar glass">
+              <div class="tb-left">
+                <button class="icon-btn is-active btn-toggle-panel" title="侧栏"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
+              </div>
+              <div class="docname" title="已保存"><i class="save-dot"></i><span>周报 · 数据治理平台.md</span></div>
+              <div class="tb-right">
+                <span>1,284 字</span>
+                <div class="win-actions">
+                  <button class="icon-btn" title="大纲"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+                  <button class="icon-btn" title="导出"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="win-editor">
             <article class="paper">
               <h1>周报：数据治理平台 v0.1.1</h1>
               <p class="meta">2026-12-09 · 草稿已保存</p>
               <p>本周的重心是导出链路。原来的方案走系统打印面板，中文复制出来是乱码；现在改成应用自己产出 PDF，文本层按字形顺序回写，复制粘贴回到正常状态。</p>
+
               <h2>完成</h2>
               <ul>
-                <li>PDF 文本层修复，康熙部首残留归零</li>
+                <li><strong>PDF 文本层修复</strong>，康熙部首残留归零</li>
                 <li>跨块扩选与多行粘贴按块解析，一次选整块</li>
-                <li>命令面板 <code>Cmd+K</code>，支持模糊匹配与拼音首字母</li>
+                <li>命令面板 <code>Cmd+K</code> 支持模糊匹配与拼音首字母，长文档平均 <mark>1.2 秒</mark> 定位</li>
               </ul>
-              <blockquote>排版这件事，细节决定成品感：字号差半像素，读三页就能感觉出来。</blockquote>
+
+              <h3>回归结论</h3>
+              <p>三种排版引擎逐字比对，差异集中在行内代码与表格单元格的内边距，已按 <a href="#">#128</a> 的记录回退到旧值。旧的 <del>HTML 打印</del> 链路正式下线，<em>不再保留兜底分支</em>。</p>
+
+              <blockquote>排版这件事，细节决定成品感：字号差半像素，读三页就能感觉出来。
+                <blockquote>第三轮比对把行高从 1.85 提到 1.9，同样的样本读快了 4%。</blockquote>
+              </blockquote>
+
+              <h2>指标</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>场景</th><th class="num">样本</th><th class="num">耗时</th><th class="num">回归</th><th class="c">备注</th></tr></thead>
+                  <tbody>
+                    <tr><td>10 万字导出 PDF</td><td class="num">12</td><td class="num">8.4s</td><td class="num">0</td><td class="c"><code>edge</code></td></tr>
+                    <tr><td>表格 40×8 渲染</td><td class="num">36</td><td class="num">120ms</td><td class="num">2</td><td class="c"><code>wide-table</code></td></tr>
+                    <tr><td>Mermaid 流程图</td><td class="num">18</td><td class="num">260ms</td><td class="num">0</td><td class="c"><code>graph</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <figure>
+                <div class="mermaid-figure">
+                <svg viewBox="0 28 640 72" role="img" aria-label="导出链路：源码到文档树到 PDF 文本层">
+                  <rect x="0.5" y="34.5" width="166" height="56" rx="10" fill="#f3f5fb" stroke="#dbe1f0"/>
+                  <text x="83" y="60" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="14" fill="#33373d">Markdown 源码</text>
+                  <text x="83" y="78" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#8a9099">.md · 4.8 KB</text>
+
+                  <path d="M176 62.5h30" stroke="#c3cbd9" stroke-width="1.4"/>
+                  <path d="M206 62.5l-7-4v8z" fill="#c3cbd9"/>
+
+                  <rect x="216.5" y="34.5" width="166" height="56" rx="10" fill="#eef1fd" stroke="#ccd6f6"/>
+                  <text x="299" y="60" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="14" fill="#3c5ad0">文档树</text>
+                  <text x="299" y="78" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#7c89a8">24 块 · 1,284 字</text>
+
+                  <path d="M392 62.5h30" stroke="#c3cbd9" stroke-width="1.4"/>
+                  <path d="M422 62.5l-7-4v8z" fill="#c3cbd9"/>
+
+                  <rect x="432.5" y="34.5" width="166" height="56" rx="10" fill="#f3f5fb" stroke="#dbe1f0"/>
+                  <text x="515" y="60" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="14" fill="#33373d">PDF 文本层</text>
+                  <text x="515" y="78" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#8a9099">A4 · 106 页</text>
+                </svg>
+                </div>
+                <figcaption>导出链路：源码 → 文档树 → 文本层，全程不经过系统打印</figcaption>
+              </figure>
+
+              <h3>耗时模型</h3>
+              <figure>
+                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MDAgMjAwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2ZmZiIvPgo8bGluZSB4MT0iNDQiIHkxPSI4MiIgeDI9IjU2NiIgeTI9IjgyIiBzdHJva2U9IiNlY2VlZjQiLz48dGV4dCB4PSIzOCIgeT0iODUiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iI2IzYjhjMiIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+OS4wPC90ZXh0PjxsaW5lIHgxPSI0NCIgeTE9IjEyNSIgeDI9IjU2NiIgeTI9IjEyNSIgc3Ryb2tlPSIjZWNlZWY0Ii8+PHRleHQgeD0iMzgiIHk9IjEyOCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSI5IiBmaWxsPSIjYjNiOGMyIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSxzYW5zLXNlcmlmIj44LjU8L3RleHQ+PGxpbmUgeDE9IjQ0IiB5MT0iMTYwIiB4Mj0iNTY2IiB5Mj0iMTYwIiBzdHJva2U9IiNlMmU1ZWMiLz4KPHBvbHlsaW5lIHBvaW50cz0iMTAwLDY1IDI1NSw5MSA0MTAsMTE2IDU1NSwxMzMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzViN2NmYSIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8Y2lyY2xlIGN4PSIxMDAiIGN5PSI2NSIgcj0iMy4yIiBmaWxsPSIjZmZmIiBzdHJva2U9IiM1YjdjZmEiIHN0cm9rZS13aWR0aD0iMS44Ii8+PHRleHQgeD0iMTAwIiB5PSI1NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI5IiBmaWxsPSIjNWI3Y2ZhIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLG1vbm9zcGFjZSI+OS4yczwvdGV4dD48Y2lyY2xlIGN4PSIyNTUiIGN5PSI5MSIgcj0iMy4yIiBmaWxsPSIjZmZmIiBzdHJva2U9IiM1YjdjZmEiIHN0cm9rZS13aWR0aD0iMS44Ii8+PHRleHQgeD0iMjU1IiB5PSI4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI5IiBmaWxsPSIjNWI3Y2ZhIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLG1vbm9zcGFjZSI+OC45czwvdGV4dD48Y2lyY2xlIGN4PSI0MTAiIGN5PSIxMTYiIHI9IjMuMiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjNWI3Y2ZhIiBzdHJva2Utd2lkdGg9IjEuOCIvPjx0ZXh0IHg9IjQxMCIgeT0iMTA3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjkiIGZpbGw9IiM1YjdjZmEiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsbW9ub3NwYWNlIj44LjZzPC90ZXh0PjxjaXJjbGUgY3g9IjU1NSIgY3k9IjEzMyIgcj0iMy4yIiBmaWxsPSIjZmZmIiBzdHJva2U9IiM1YjdjZmEiIHN0cm9rZS13aWR0aD0iMS44Ii8+PHRleHQgeD0iNTU1IiB5PSIxMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iIzViN2NmYSIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSxtb25vc3BhY2UiPjguNHM8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIxODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iIzhhOTA5OSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+djAuMS4wPC90ZXh0Pjx0ZXh0IHg9IjI1NSIgeT0iMTgwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjkiIGZpbGw9IiM4YTkwOTkiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLHNhbnMtc2VyaWYiPnJjMTwvdGV4dD48dGV4dCB4PSI0MTAiIHk9IjE4MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI5IiBmaWxsPSIjOGE5MDk5IiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSxzYW5zLXNlcmlmIj5yYzI8L3RleHQ+PHRleHQgeD0iNTU1IiB5PSIxODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iIzhhOTA5OSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+MC4xLjE8L3RleHQ+Cjx0ZXh0IHg9IjQ0IiB5PSIyMCIgZm9udC1zaXplPSIxMCIgZmlsbD0iIzhhOTA5OSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+5a+85Ye66ICX5pe2IMK3IFA5NSDCtyAxMCDkuIflrZfmoLfmnKw8L3RleHQ+PC9zdmc+" alt="导出耗时趋势">
+                <figcaption>四次构建的导出耗时：9.2s → 8.4s，样本为 10 万字文档</figcaption>
+              </figure>
+              <p>回归样本的耗时分布可以用一条经验式概括，其中 σ 为单块渲染时间的标准差，n 为块数：</p>
+              <p class="math-block"><i>P</i><sub>95</sub> = 1.645 × <span class="frac"><span><i>σ</i></span><span style="letter-spacing:-1px">√<i>n</i></span></span> + <i>t</i><sub>0</sub></p>
+              <p>单块方差主要来自 <span class="math-inline">O(n log n)</span> 的表格排版。<br>块数超过 400 时，σ 会盖过固定开销，这也是 10 万字样本最慢的原因。</p>
+
+
+                            <h3>配置</h3>
+              <h4>导出选项</h4>
+              <div class="structured-view">
+                <div class="structured-head">JSON</div>
+                <ul class="structured-tree">
+                  <li class="structured-row">
+                    <details class="structured-branch" open>
+                      <summary><span class="structured-key">export</span><span class="structured-meta">{4}</span></summary>
+                      <ul class="structured-children">
+                        <li class="structured-row"><span class="structured-key">page</span><span class="structured-value is-string">A4</span></li>
+                        <li class="structured-row"><span class="structured-key">margin</span><span class="structured-value is-number">24</span></li>
+                        <li class="structured-row"><span class="structured-key">embedFonts</span><span class="structured-value is-boolean">true</span></li>
+                        <li class="structured-row"><span class="structured-key">paperCache</span><span class="structured-value is-null">null</span></li>
+                        <li class="structured-row">
+                          <details class="structured-branch">
+                            <summary><span class="structured-key">assets</span><span class="structured-meta">[2]</span></summary>
+                            <ul class="structured-children">
+                              <li class="structured-row"><span class="structured-key">0</span><span class="structured-value is-string">brand/primary.svg</span></li>
+                              <li class="structured-row"><span class="structured-key">1</span><span class="structured-value is-string">brand/secondary.svg</span></li>
+                            </ul>
+                          </details>
+                        </li>
+                      </ul>
+                    </details>
+                  </li>
+                </ul>
+              </div>
+              <p>字段对照与迁移记录见 <a href="#">https://docs.primemark.local/markdown/renderer/table-alignment-and-cell-overflow#column-width-resolve-order</a>，多列场景下长值按词换行，不会撑破纸面。</p>
               <h2>下周</h2>
-              <p>UI 系统落地第一批：令牌化、间距回到 4pt 网格、玻璃材质参数化，设置面板同步规范化。</p>
-              <pre><code>const ok = await exportPdf(doc, { page: 'A4' });
-if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
+              <ol>
+                <li>UI 系统落地第一批：令牌化、间距回到 4pt 网格
+                  <ul>
+                    <li>间距、圆角、字号三组令牌先行</li>
+                    <li>硬编码色值收口到语义层</li>
+                  </ul>
+                </li>
+                <li>玻璃材质参数化，设置面板同步规范化</li>
+                <li>移动端只读预览，先覆盖 iOS Safari</li>
+              </ol>
+
+              <ul class="task">
+                <li class="is-done"><i class="box on"></i><span>导出链路灰度到 10%</span></li>
+                <li><i class="box"></i><span>表格列宽持久化</span></li>
+                <li><i class="box"></i><span>把 44 处硬编码色值收回令牌</span></li>
+              </ul>
+
+              <pre data-lang="js"><code><span class="tok-kw">const</span> ok = <span class="tok-kw">await</span> <span class="tok-fn">exportPdf</span>(doc, { page: <span class="tok-str">'A4'</span> });
+<span class="tok-kw">if</span> (!ok) <span class="tok-fn">toast</span>(<span class="tok-str">'导出失败，已回退为 HTML'</span>);</code></pre>
+
+              <hr>
+
+              <p class="foot">快捷键 <kbd>⌘</kbd><kbd>S</kbd> 保存，<kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd> 唤起命令面板；正文改动随打随存，不再手动触发。</p>
             </article>
+            </div>
           </div>
-        </div>
-        <div class="win-status glass">
-          <span class="pill"><i class="dot"></i><span>已保存</span></span>
-          <span>1,284 字 · 24 段</span>
-          <span class="spacer"></span>
-          <span>Markdown</span><span>A4 · 106 页</span>
         </div>
       </div>
     </div>
@@ -603,19 +796,9 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
   <div class="layout">
     <div class="stage">
       <div class="appwin" id="editor-win">
-        <div class="win-titlebar glass">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <div class="docname"><span>周报 · 数据治理平台.md <span class="dirty">*</span></span></div>
-          <div class="win-actions">
-            <button class="icon-btn" id="btn-view-mode" title="写作视图"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
-            <button class="icon-btn" id="btn-history" title="版本历史"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></button>
-            <button class="icon-btn" id="btn-delete-doc" title="删除文档"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-            <button class="icon-btn" id="btn-export" title="导出"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14"/></svg></button>
-          </div>
-        </div>
-
         <div class="win-body">
-          <aside class="win-sidebar glass" id="editor-sidebar">
+          <aside class="win-sidebar glass is-card" id="editor-sidebar">
+            <div class="dots sb-dots"><i></i><i></i><i></i></div>
             <div class="sb-nav">
               <button class="sb-nav-item" aria-selected="true" data-pane="files"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><path d="M3 7l3-3h5l2 3"/></svg>文件</button>
               <button class="sb-nav-item" aria-selected="false" data-pane="outline"><svg class="icon" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>大纲</button>
@@ -666,6 +849,21 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
             </div>
           </aside>
 
+          <div class="win-main">
+            <div class="win-titlebar glass">
+              <div class="tb-left">
+                <button class="icon-btn is-active btn-toggle-panel" title="侧栏"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
+              </div>
+              <div class="docname" title="已保存"><i class="save-dot"></i><span>周报 · 数据治理平台.md</span></div>
+              <div class="tb-right">
+                <span class="stats-wrap"><button class="stats-btn" id="btn-stats">1,284 词</button></span>
+                <div class="win-actions">
+                  <button class="icon-btn" id="btn-source" title="源码 / 预览"><svg class="icon" viewBox="0 0 24 24"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></button>
+                  <button class="icon-btn" id="btn-history" title="版本历史"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></button>
+                  <button class="icon-btn" id="btn-export" title="导出"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14"/></svg></button>
+                </div>
+              </div>
+            </div>
           <div class="win-editor">
             <div class="conflict-bar" id="conflict-bar" hidden>
               <span>此文件已被外部修改，当前草稿尚未保存。</span>
@@ -675,28 +873,121 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
             <article class="paper">
               <h1>周报：数据治理平台 v0.1.1</h1>
               <p class="meta">2026-12-09 · 草稿已保存</p>
-              <p>本周的重心是导出链路。原来的方案走系统打印面板，中文复制出来是乱码；现在改成应用自己产出 PDF，文本层按字形顺序回写。</p>
+              <p>本周的重心是导出链路。原来的方案走系统打印面板，中文复制出来是乱码；现在改成应用自己产出 PDF，文本层按字形顺序回写，复制粘贴回到正常状态。</p>
+
               <h2>完成</h2>
               <ul>
-                <li>PDF 文本层修复，康熙部首残留归零</li>
+                <li><strong>PDF 文本层修复</strong>，康熙部首残留归零</li>
                 <li>跨块扩选与多行粘贴按块解析，一次选整块</li>
-                <li>命令面板 <code>Cmd+K</code>，支持模糊匹配与拼音首字母</li>
+                <li>命令面板 <code>Cmd+K</code> 支持模糊匹配与拼音首字母，长文档平均 <mark>1.2 秒</mark> 定位</li>
               </ul>
-              <blockquote>排版这件事，细节决定成品感：字号差半像素，读三页就能感觉出来。</blockquote>
+
+              <h3>回归结论</h3>
+              <p>三种排版引擎逐字比对，差异集中在行内代码与表格单元格的内边距，已按 <a href="#">#128</a> 的记录回退到旧值。旧的 <del>HTML 打印</del> 链路正式下线，<em>不再保留兜底分支</em>。</p>
+
+              <blockquote>排版这件事，细节决定成品感：字号差半像素，读三页就能感觉出来。
+                <blockquote>第三轮比对把行高从 1.85 提到 1.9，同样的样本读快了 4%。</blockquote>
+              </blockquote>
+
+              <h2>指标</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>场景</th><th class="num">样本</th><th class="num">耗时</th><th class="num">回归</th><th class="c">备注</th></tr></thead>
+                  <tbody>
+                    <tr><td>10 万字导出 PDF</td><td class="num">12</td><td class="num">8.4s</td><td class="num">0</td><td class="c"><code>edge</code></td></tr>
+                    <tr><td>表格 40×8 渲染</td><td class="num">36</td><td class="num">120ms</td><td class="num">2</td><td class="c"><code>wide-table</code></td></tr>
+                    <tr><td>Mermaid 流程图</td><td class="num">18</td><td class="num">260ms</td><td class="num">0</td><td class="c"><code>graph</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <figure>
+                <div class="mermaid-figure">
+                <svg viewBox="0 28 640 72" role="img" aria-label="导出链路：源码到文档树到 PDF 文本层">
+                  <rect x="0.5" y="34.5" width="166" height="56" rx="10" fill="#f3f5fb" stroke="#dbe1f0"/>
+                  <text x="83" y="60" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="14" fill="#33373d">Markdown 源码</text>
+                  <text x="83" y="78" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#8a9099">.md · 4.8 KB</text>
+
+                  <path d="M176 62.5h30" stroke="#c3cbd9" stroke-width="1.4"/>
+                  <path d="M206 62.5l-7-4v8z" fill="#c3cbd9"/>
+
+                  <rect x="216.5" y="34.5" width="166" height="56" rx="10" fill="#eef1fd" stroke="#ccd6f6"/>
+                  <text x="299" y="60" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="14" fill="#3c5ad0">文档树</text>
+                  <text x="299" y="78" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#7c89a8">24 块 · 1,284 字</text>
+
+                  <path d="M392 62.5h30" stroke="#c3cbd9" stroke-width="1.4"/>
+                  <path d="M422 62.5l-7-4v8z" fill="#c3cbd9"/>
+
+                  <rect x="432.5" y="34.5" width="166" height="56" rx="10" fill="#f3f5fb" stroke="#dbe1f0"/>
+                  <text x="515" y="60" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="14" fill="#33373d">PDF 文本层</text>
+                  <text x="515" y="78" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#8a9099">A4 · 106 页</text>
+                </svg>
+                </div>
+                <figcaption>导出链路：源码 → 文档树 → 文本层，全程不经过系统打印</figcaption>
+              </figure>
+
+              <h3>耗时模型</h3>
+              <figure>
+                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MDAgMjAwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2ZmZiIvPgo8bGluZSB4MT0iNDQiIHkxPSI4MiIgeDI9IjU2NiIgeTI9IjgyIiBzdHJva2U9IiNlY2VlZjQiLz48dGV4dCB4PSIzOCIgeT0iODUiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iI2IzYjhjMiIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+OS4wPC90ZXh0PjxsaW5lIHgxPSI0NCIgeTE9IjEyNSIgeDI9IjU2NiIgeTI9IjEyNSIgc3Ryb2tlPSIjZWNlZWY0Ii8+PHRleHQgeD0iMzgiIHk9IjEyOCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSI5IiBmaWxsPSIjYjNiOGMyIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSxzYW5zLXNlcmlmIj44LjU8L3RleHQ+PGxpbmUgeDE9IjQ0IiB5MT0iMTYwIiB4Mj0iNTY2IiB5Mj0iMTYwIiBzdHJva2U9IiNlMmU1ZWMiLz4KPHBvbHlsaW5lIHBvaW50cz0iMTAwLDY1IDI1NSw5MSA0MTAsMTE2IDU1NSwxMzMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzViN2NmYSIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8Y2lyY2xlIGN4PSIxMDAiIGN5PSI2NSIgcj0iMy4yIiBmaWxsPSIjZmZmIiBzdHJva2U9IiM1YjdjZmEiIHN0cm9rZS13aWR0aD0iMS44Ii8+PHRleHQgeD0iMTAwIiB5PSI1NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI5IiBmaWxsPSIjNWI3Y2ZhIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLG1vbm9zcGFjZSI+OS4yczwvdGV4dD48Y2lyY2xlIGN4PSIyNTUiIGN5PSI5MSIgcj0iMy4yIiBmaWxsPSIjZmZmIiBzdHJva2U9IiM1YjdjZmEiIHN0cm9rZS13aWR0aD0iMS44Ii8+PHRleHQgeD0iMjU1IiB5PSI4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI5IiBmaWxsPSIjNWI3Y2ZhIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLG1vbm9zcGFjZSI+OC45czwvdGV4dD48Y2lyY2xlIGN4PSI0MTAiIGN5PSIxMTYiIHI9IjMuMiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjNWI3Y2ZhIiBzdHJva2Utd2lkdGg9IjEuOCIvPjx0ZXh0IHg9IjQxMCIgeT0iMTA3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjkiIGZpbGw9IiM1YjdjZmEiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsbW9ub3NwYWNlIj44LjZzPC90ZXh0PjxjaXJjbGUgY3g9IjU1NSIgY3k9IjEzMyIgcj0iMy4yIiBmaWxsPSIjZmZmIiBzdHJva2U9IiM1YjdjZmEiIHN0cm9rZS13aWR0aD0iMS44Ii8+PHRleHQgeD0iNTU1IiB5PSIxMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iIzViN2NmYSIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSxtb25vc3BhY2UiPjguNHM8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIxODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iIzhhOTA5OSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+djAuMS4wPC90ZXh0Pjx0ZXh0IHg9IjI1NSIgeT0iMTgwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjkiIGZpbGw9IiM4YTkwOTkiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLHNhbnMtc2VyaWYiPnJjMTwvdGV4dD48dGV4dCB4PSI0MTAiIHk9IjE4MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI5IiBmaWxsPSIjOGE5MDk5IiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSxzYW5zLXNlcmlmIj5yYzI8L3RleHQ+PHRleHQgeD0iNTU1IiB5PSIxODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iOSIgZmlsbD0iIzhhOTA5OSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+MC4xLjE8L3RleHQ+Cjx0ZXh0IHg9IjQ0IiB5PSIyMCIgZm9udC1zaXplPSIxMCIgZmlsbD0iIzhhOTA5OSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiI+5a+85Ye66ICX5pe2IMK3IFA5NSDCtyAxMCDkuIflrZfmoLfmnKw8L3RleHQ+PC9zdmc+" alt="导出耗时趋势">
+                <figcaption>四次构建的导出耗时：9.2s → 8.4s，样本为 10 万字文档</figcaption>
+              </figure>
+              <p>回归样本的耗时分布可以用一条经验式概括，其中 σ 为单块渲染时间的标准差，n 为块数：</p>
+              <p class="math-block"><i>P</i><sub>95</sub> = 1.645 × <span class="frac"><span><i>σ</i></span><span style="letter-spacing:-1px">√<i>n</i></span></span> + <i>t</i><sub>0</sub></p>
+              <p>单块方差主要来自 <span class="math-inline">O(n log n)</span> 的表格排版。<br>块数超过 400 时，σ 会盖过固定开销，这也是 10 万字样本最慢的原因。</p>
+                            <h3>配置</h3>
+              <h4>导出选项</h4>
+              <div class="structured-view">
+                <div class="structured-head">JSON</div>
+                <ul class="structured-tree">
+                  <li class="structured-row">
+                    <details class="structured-branch" open>
+                      <summary><span class="structured-key">export</span><span class="structured-meta">{4}</span></summary>
+                      <ul class="structured-children">
+                        <li class="structured-row"><span class="structured-key">page</span><span class="structured-value is-string">A4</span></li>
+                        <li class="structured-row"><span class="structured-key">margin</span><span class="structured-value is-number">24</span></li>
+                        <li class="structured-row"><span class="structured-key">embedFonts</span><span class="structured-value is-boolean">true</span></li>
+                        <li class="structured-row"><span class="structured-key">paperCache</span><span class="structured-value is-null">null</span></li>
+                        <li class="structured-row">
+                          <details class="structured-branch">
+                            <summary><span class="structured-key">assets</span><span class="structured-meta">[2]</span></summary>
+                            <ul class="structured-children">
+                              <li class="structured-row"><span class="structured-key">0</span><span class="structured-value is-string">brand/primary.svg</span></li>
+                              <li class="structured-row"><span class="structured-key">1</span><span class="structured-value is-string">brand/secondary.svg</span></li>
+                            </ul>
+                          </details>
+                        </li>
+                      </ul>
+                    </details>
+                  </li>
+                </ul>
+              </div>
+              <p>字段对照与迁移记录见 <a href="#">https://docs.primemark.local/markdown/renderer/table-alignment-and-cell-overflow#column-width-resolve-order</a>，多列场景下长值按词换行，不会撑破纸面。</p>
               <h2>下周</h2>
-              <p>UI 系统落地第一批：令牌化、间距回到 4pt 网格、玻璃材质参数化，设置面板同步规范化。</p>
+              <ol>
+                <li>UI 系统落地第一批：令牌化、间距回到 4pt 网格
+                  <ul>
+                    <li>间距、圆角、字号三组令牌先行</li>
+                    <li>硬编码色值收口到语义层</li>
+                  </ul>
+                </li>
+                <li>玻璃材质参数化，设置面板同步规范化</li>
+                <li>移动端只读预览，先覆盖 iOS Safari</li>
+              </ol>
+
+              <ul class="task">
+                <li class="is-done"><i class="box on"></i><span>导出链路灰度到 10%</span></li>
+                <li><i class="box"></i><span>表格列宽持久化</span></li>
+                <li><i class="box"></i><span>把 44 处硬编码色值收回令牌</span></li>
+              </ul>
+
+              <pre data-lang="js"><code><span class="tok-kw">const</span> ok = <span class="tok-kw">await</span> <span class="tok-fn">exportPdf</span>(doc, { page: <span class="tok-str">'A4'</span> });
+<span class="tok-kw">if</span> (!ok) <span class="tok-fn">toast</span>(<span class="tok-str">'导出失败，已回退为 HTML'</span>);</code></pre>
+
+              <hr>
+
+              <p class="foot">快捷键 <kbd>⌘</kbd><kbd>S</kbd> 保存，<kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd> 唤起命令面板；正文改动随打随存，不再手动触发。</p>
             </article>
           </div>
-        </div>
-
-        <div class="win-status glass">
-          <span class="pill"><i class="dot"></i><span>已保存</span></span>
-          <div class="stats-wrap">
-            <button class="stats-btn" id="btn-stats">1,284 词</button>
-          </div>
-          <span class="spacer"></span>
-          <div class="status-actions">
-            <button class="icon-btn" id="btn-source" title="源码 / 预览"><svg class="icon" viewBox="0 0 24 24"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></button>
           </div>
         </div>
 
@@ -1045,57 +1336,6 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
       </div>
     </div>
 
-    <!-- 编辑器空态：无文档时的欢迎面板 -->
-    <div class="appwin">
-      <div class="win-titlebar">
-        <span class="dots"><i></i><i></i><i></i></span>
-      </div>
-      <div class="win-body">
-        <aside class="win-sidebar glass">
-          <div class="sb-nav">
-            <button class="sb-nav-item" aria-selected="true">文件</button>
-            <button class="sb-nav-item" aria-selected="false">大纲</button>
-          </div>
-          <div class="sb-head"><b>文件目录</b></div>
-          <div class="side-empty">打开本地文档目录后，文件与大纲会显示在这里。</div>
-        </aside>
-        <div class="win-editor welcome-shell">
-          <div class="welcome-dashboard">
-            <div class="welcome-hero">
-              <div class="home-mark">M</div>
-              <div class="welcome-hero-copy">
-                <h1>Prime Mark</h1>
-                <p>拖入 Markdown 文件，或打开一个工作区。</p>
-              </div>
-            </div>
-            <div class="welcome-grid">
-              <button class="welcome-card primary" type="button">
-                <span class="wc-ico">＋</span>
-                <span class="wc-copy"><strong>新建文档</strong><small>从空白 Markdown 开始</small></span>
-              </button>
-              <button class="welcome-card" type="button">
-                <span class="wc-ico">↑</span>
-                <span class="wc-copy"><strong>打开文件</strong><small>继续编辑本地 Markdown</small></span>
-              </button>
-              <button class="welcome-card folder" type="button">
-                <span class="wc-ico">▤</span>
-                <span class="wc-copy"><strong>打开文件夹</strong><small>选择本地文档目录</small></span>
-                <span class="wc-arrow">›</span>
-              </button>
-            </div>
-            <div class="welcome-recent">
-              <h3>最近文件</h3>
-              <ul>
-                <li><svg class="wr-ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="wr-name">周报 · 数据治理平台.md</span><span class="wr-path">~/Documents/Markdown/周报 · 数据治理平台.md</span></li>
-                <li><svg class="wr-ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="wr-name">导出链路排查.md</span><span class="wr-path">~/Documents/Markdown/导出链路排查.md</span></li>
-                <li><svg class="wr-ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="wr-name">排版规范草案.md</span><span class="wr-path">~/Documents/Markdown/排版规范草案.md</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- 首页空态：暂无最近文档 -->
     <div class="appwin">
       <div class="home">
@@ -1130,10 +1370,6 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
           <li class="set-nav-item is-active" data-page="appearance"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>外观设置</span></li>
           <li class="set-nav-item" data-page="plugins"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg><span>插件与状态</span></li>
         </ul>
-        <label class="set-search">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" placeholder="搜索设置…" autocomplete="off">
-        </label>
       </aside>
 
       <div class="set-main">
@@ -1239,7 +1475,7 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
           <div class="set-head"><h1>外观设置</h1></div>
 
           <div class="set-group">
-            <h3>应用图标</h3>
+            <h3>通用</h3>
             <div class="set-rows">
               <div class="set-row">
                 <div class="label"><span>应用图标</span></div>
@@ -1527,6 +1763,7 @@ if (!ok) toast('导出失败，已回退为 HTML');</code></pre>
     </aside>
   </div>
 </section>
+</main>
 
 <script>
 /* ============================================================ 玻璃状态 */
@@ -1716,6 +1953,15 @@ document.querySelectorAll('.sb-nav-item[data-pane]').forEach(btn => {
     document.querySelectorAll('#editor-sidebar [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== pane; });
   });
 });
+/* 侧栏折叠 */
+document.querySelectorAll('.btn-toggle-panel').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const body = btn.closest('.win-body');
+    body.classList.toggle('sidebar-collapsed');
+    btn.classList.toggle('is-active');
+  });
+});
+
 $('sb-search-btn').addEventListener('click', () => {
   const box = $('sb-search'), res = $('sb-search-results');
   box.hidden = !box.hidden; res.hidden = box.hidden;

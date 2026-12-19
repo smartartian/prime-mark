@@ -85,21 +85,27 @@
 | 设置键 | 范围 | 默认 | 作用 |
 | --- | --- | --- | --- |
 | `appearance.glass.enabled` | bool | `true` | 总开关，关闭后所有玻璃退化为实色 |
-| `appearance.glass.mode` | `simulated` \| `native` | `simulated` | β / α |
+| `appearance.glass.mode` | `simulated` \| `native` | `simulated` | 模拟材质 / macOS 原生材质 |
 | `appearance.glass.blur` | 0–40 px | 24 | α 下仅作用于浮层（系统材质固定） |
-| `appearance.glass.tint` | 0–100 % | 62 | 玻璃底色不透明度；越低越通透，但会联动抬升文字对比度补偿 |
+| `appearance.glass.tint` | 45–100 % | 62 | 玻璃底色不透明度；低于 45% 会钳制，保证文字对比度 |
 | `appearance.glass.saturate` | 100–200 % | 150 | 玻璃后的色彩饱和度 |
 | `appearance.glass.noise` | 0–8 % | 3 | 噪点强度，压掉大面积渐变的塑料感 |
-| `appearance.glass.nativeMaterial` | `off` \| `thin` \| `regular` \| `thick` | `regular` | 仅 α 生效 |
+| `appearance.glass.wash` | 0–100 % | 60 | 材质底纹强度，与 tint 解耦，不影响正文对比度 |
+| `appearance.glass.textureStyle` | `none` \| `stripe` \| `dots` | `stripe` | 底纹纹理样式 |
+| `appearance.glass.textureStrength` | 0–100 % | 40 | 纹理强度（40% 对应旧版 5% 斜纹） |
+| `appearance.glass.accent` | 0–100 % | 100 | 底纹里的主题色占比；0 为中性灰 |
+| `appearance.glass.sheen` | 0–60 % | 50 | 外壳顶部高光强度 |
+| `appearance.glass.stroke` | 0–30 % | 12 | 外壳发丝描边强度 |
+| `appearance.glass.nativeMaterial` | `off` \| `thin` \| `regular` \| `thick` | `regular` | 仅 native 模式生效 |
 
 ### 3.3 预设（设置里给四个胶囊，比滑杆更好选）
 
-| 预设 | blur | tint | saturate | noise |
-| --- | --- | --- | --- | --- |
-| 通透 | 12 | 40% | 120% | 2% |
-| 标准 | 24 | 62% | 150% | 3% |
-| 磨砂 | 36 | 86% | 170% | 5% |
-| 关闭 | 0 | 100% | 100% | 0% |
+| 预设 | blur | tint | saturate | noise | wash | 纹理 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 通透 | 12 | 45% | 120% | 2% | 100% | 斜纹 80% |
+| 标准 | 24 | 62% | 150% | 3% | 60% | 斜纹 40% |
+| 磨砂 | 36 | 86% | 170% | 5% | 15% | 点阵 70% |
+| 关闭 | 0 | 100% | 100% | 0% | 0% | 无 |
 
 ### 3.4 CSS 落地
 
@@ -231,4 +237,18 @@
 | 通用控件形制整体对齐原型（路线 A 维持自研） | 已落 | 不引入第三方组件库，对照 `ui-prototype.html` 收敛通用控件：①命令面板输入框去 46px 固定高与全局 2px 主色焦点环，改 12/16 padding、13px、only 底发丝线；②选中项文字由主色蓝回 `--fg-1`（软蓝底保留），键帽去边框、等宽 11px `--fg-4`；③侧栏主导航由蓝色下划线页签改为灰底胶囊分段（track `--surface-sunken`/7px/2px padding，选中白底 + 轻投影 + 600 `--fg-1`）；④底部设置行背景转透明贯通玻璃，item 32px/7px/500；⑤导出下拉与右键菜单项统一 7px 12px/6px/12px/`--fg-2`，hover 软蓝底 + `--fg-1`，图标 13px `--fg-4`，危险项走 `--error`；菜单内 `:focus-visible` 去蓝环、以软底表达选中；⑥侧栏图标按钮 28px/去边框/7px；⑦清理无 JS/HTML 引用的死类 `.sidebar-footer` / `.sidebar-footer-btn` 两处重复覆盖。主按钮沿用 `--primary` 蓝 CTA（未跟随原型深色实心）；Toast 经预览实测对比后采用原型深色药丸：`--fg-1` 92% 底 / `--bg-page` 自适应字色 / 全圆角，error 走 `--error` 92% 白字，已移出玻璃浮层清单（不挂玻璃填充、高光、噪点与回落实色）。测试 299 全绿、审计 128 色值 / 0 旧主题块、构建通过 |
 | 文本框焦点改为整盒形制（对齐 AntD/Element） | 已落 | 全局 `input:focus-visible` 不再套 2px 主色外环（外环只留给按钮/选择器/角色按钮）；文本框聚焦由外层整盒表达：`.sidebar-search` 与 `.settings-sidebar-search:focus-within` 为 `--surface` 底、`--primary` 1px 边框、`0 0 0 3px var(--accent-soft)` 软光环；补 `.editor-sidebar-panel .sidebar-search:focus-within` 高优先级规则，压过后出现的同优先级基础覆盖；输入框自身 `outline:none`。设置文本框/查找替换/弹窗输入等沿用各自整盒焦点样式。测试 299 全绿、审计 129 色值 / 0 旧主题块、构建通过 |
 | 下拉选择器焦点同样改为整盒形制 | 已落 | 全局 `select:focus-visible` 一并移出主色外环规则（外环只留按钮/角色按钮）；`.settings-select select` 聚焦为 `--primary` 1px 边框 + `0 0 0 3px var(--accent-soft)` 软光环，消除原生 select 自身边框与全局外环叠加的双蓝框；设置工作区 select 沿用既有整盒焦点。测试 299 全绿、审计 129 色值 / 0 旧主题块、构建通过 |
+| 壳层重排与纸面排版二次对齐原型（2026-12） | 已落 | ①侧栏改四周留白 8px 的浮层卡：40px 红绿灯区、`0 12px 12px` 内边距、圆角 8、`glass-stroke` 发丝边 + 双层阴影，导航 30px 胶囊（11px、2px 内边距、5% 黑底、7px 圆角），文件项 `7px 8px`/8px 圆角/12px，激活 12% 主色 + 内描边，底部 1px 线；②编辑器标题栏改 44px 三列 `1fr auto 1fr`（左折叠、中文件名 + 6px 保存点、右字数 + 源码/历史/导出），删除底部状态栏与标题栏里的删除按钮、写作视图下拉（视图切走命令面板，删除留文件树右键）；`updateTitleDirty` 改维护保存点 `is-dirty` 与整条标题栏的 title/aria-label，文件名不再加 `*`；③纸面排版 17/1.9、h1 22/1.32、h2 19/1.4、h3 16、h4 14、h5 13、h6 12 大写，引用块 3px 半透明强调条 + 5% 底 + 右上圆角，表格去竖线 / 表头浅底 / 行 hover 3.5% 蓝，任务列表 15px 自绘方框 + 完成删除线，代码块 12px + 右上语言标签，补 kbd/hr/figure/figcaption/mermaid；④设置页删掉左侧导航搜索框，`settings.brand.title` 改「通用 / General」。测试 300 全绿、构建通过（仅 chunk >500KiB 告警） |
+| 首页标题居中 + 编辑器玻璃/排版回归 | 已落 | ①`.home-hero` 交叉轴由 `flex-start` 改 `center`，标题 h1 盒子相对上方 logo 水平居中（此前 `text-align:center` 压不住 flex 交叉轴）；②打包产物无玻璃的根因是前端 dist 为旧产物（仅残留 1 处 `data-glass`，源有 81 处），重新 `npm run build` 后侧栏/标题栏/状态栏/浮层的 `--glass-fill` + `blur/saturate` 规则随包；③Mermaid 图内联 `<style>` 抽离到 `<head>` 共享样式，可编辑区不留 `<style>` 节点；回读 HTML→Markdown 时 `.mermaid-figure` 按 `data-code` 还原成 ```mermaid``` 围栏，堵住「样式文本被当正文写回源码 → 再渲染成裸 CSS」的反馈循环。实测 release 包：首页 h1 居中；回归文档流程图正常出图、无裸 CSS 洪流；探针读取侧栏/标题栏计算样式 `white 0.45 + blur12 saturate1.2`，玻璃规则在 Tauri 内确实挂载（当前持久化的是通透 clear 旧预设，标准预设为 blur24/tint62/saturate150）。另补 `.editor-sidebar-panel .sidebar-titlebar` 后代作用域玻璃规则，修复侧栏内标题栏被实色压住。测试 300 全绿、审计 129 色值 / 0 旧主题块、构建通过 |
 
+| 主题模式简化（标准行） | 已落 | 原「主题工作台」换成「主题模式」：不再有块级说明与独立圆角卡，三行直接复用设置页标准 `settingRow`（应用方式分段 / 亮色主题下拉 / 暗色主题下拉），标签左、控件右 320px 列、发丝线分隔，与「字体与排版」逐行对齐。主题卡网格、亮暗变体页签、实时预览、当前状态与底部四按钮退场；导入/复制/导出/打开目录收进标题右侧 `⋯`（`details` 菜单，点条目或面板外自动收起）。模式文案改「浅色 / 深色」，删除 `settings.theme.mode.desc`；补 `MoreHorizontal` 图标注册。测试 300 全绿、审计 136 色值 / 0 旧主题块、构建通过 |
+| 壳层密度对齐原型（0.1.4） | 已落 | 侧栏默认 250→236、最小可拖 180→220（避免 200px 下长文件名挤出横向滚动条）；文件行 32→30（`6px 8px`）、上下文头 34→30、底部导航 32→30；侧栏浮层卡底改为与纸面同色 `--surface`，且编辑器 `.editor-body` 由透明改为实心 `--surface`（桌面端窗口材质不再从侧栏 8px 留白透出灰底）；`.file-tree-node/.file-tree-row` 加 `min-width:0`、文件树 `overflow-x:hidden` |
+| 红绿灯落位修正（0.1.4） | 已落 | 侧栏浮层卡是 8px 留白的卡片，而 AppKit 把红绿灯默认放在距窗口左/上边缘各 9pt 处，等于压在卡片边框与圆角上（实测距边框只有 1pt）。新增 `src-tauri/src/lib.rs` 的 `traffic_lights` 模块：`ns_window` 取三颗按钮，先记住默认位（`OnceLock`），再统一右移 11pt、下移 9pt（`setFrameOrigin`，AppKit 左下原点故 y 减），窗口 resize/激活/scale 变化时重放一次，避免 AppKit 复位后跳位；偏移后红绿灯距卡片左边 12pt（与内容轴对齐）、距顶边 10pt。配套 `.sidebar-titlebar` 高 40→34，让红绿灯在标题区上下留白相等。测试 300 全绿 |
+| 材质独立成页 + 材质真正落地（0.1.4） | 已落 | ①设置页 `CATEGORIES` 在「外观设置」与「插件与状态」之间新增「材质」（`layers` 图标、`settings.categories.material` 中英文案），把原先嵌在外观页的玻璃分组整块迁出为独立 `renderCategory('material')` 分支：启用开关 / 预设分段 / 模糊 / 底色浓度 / 饱和度 / 噪点六行，均带 `data-search` 与 `data-setting-path`（纳入整页重置）；②材质此前「设置后没反应」的根因是壳层重排用了 `#editor-view` 作用域的实色底，ID 级优先级压过 `[data-glass="on"]` 那批玻璃规则——末尾追加同域更高优先级覆盖，把侧栏卡、44px 标题栏、状态栏接回 `--glass-fill` + `blur(var(--glass-blur)) saturate(var(--glass-saturate))`；③玻璃需要「有东西可模糊」，给 `.editor-body` 铺一层全幅极淡主题色渐变（`142deg`，accent 9%→surface 46%→accent 5%），不做局部色块以免左右两侧出现不同色；④材质页首屏加一块 116px 实时预览（淡彩 + 10px 点阵底 + 一片 `--glass-fill` 玻璃面板），四个滑杆拖动即时可见：模糊把点阵糊掉、浓度改玻璃实度、饱和度改透出色、噪点叠颗粒（预览内噪点×2.4 放大，3% 在 116px 小窗里看不见）。设置页其余部分保持实色，不让材质底透进左导航列。测试 300 全绿、构建通过（仅 chunk >500KiB 告警） |
+| 红绿灯落进侧栏卡 | 已落 | 原生层把三颗灯从默认 9pt 角位移到卡内：DX=12（距卡左 13pt）、DY=13（距卡顶 14pt），侧栏标题区 40px 让上下留白相等；守卫只看第一颗灯 x 判断基准位，Resized/Moved/Focused/ThemeChanged/ScaleFactorChanged 与 260/900ms 延迟重放共同兜底 |
+| 设置页标题栏给红绿灯让位（0.1.4） | 已落 | 设置是整窗口视图，红绿灯仍停在窗口左上被原生左移后的位置（x≈21–80pt），而标题栏把 `#settings-close` 放在 x=20、标题 `设置` 落在 x≈70，绿点直接压在「设置」二字上。修法：`padding-left` 20→92（与编辑器折叠态标题栏同一避让口径），关闭按钮与标题整体右移，绿点右缘到 ✕ 图标留 18pt；`:not(.settings-embedded)` 限定，嵌入模式不参与让位。首页 hero 居中，不受影响。测试 300 全绿、构建通过 |
+| 侧栏与纸面之间的竖线收成无感（0.1.4） | 已落 | 截图里那道通高蓝线是拖拽把手的悬停态：`.panel-resizer:hover` 直接铺 `background: var(--primary)` + `opacity .6`，5px 宽通高色条正好落在侧栏右边与纸面之间。改为：把手平时与悬停都完全透明（命中区仍 5px、cursor 仍 `col-resize`），只在按住拖动时用 `::after` 画 1px 主色 34% 的边界线。顺带收掉接缝其余来源：侧栏卡边线由 `--glass-stroke`（12%）压到 `fg-2` 7%、卡片投影改 `0 10px 24px -22px`（负 spread 吃掉横向晕染，8px 缝隙里不再有灰带）、`.editor-content` 不再自带 `--surface` 实色底（纸面涂白会在材质底上压出手缝）、材质底由「径向色块 + 中段灰带」改为整幅 `160deg` 极淡洗色（accent 6%→surface→accent 3%）。实测：悬停前后像素差 0；缝隙内最大色差 16/255 且只占 1px。测试 300 全绿、构建通过 |
+| 内容区随材质一起变化（0.1.4） | 已落 | 材质此前只作用在侧栏卡/标题栏（`--glass-fill` + backdrop-filter），正文被 `.editor-writing-area` / `.editor-document-view` 的 `rgb(255,255,255)` 盖住，滑杆对正文零影响。改法：材质做成整窗一层——`html[data-glass="on"] #editor-view .editor-body` 变 `position:relative; isolation:isolate`，`::before`（`inset:-60px`、`z-index:-1`、`opacity: calc((100 - var(--glass-tint))/100*1.6)`）承载材质底，`::after` 承载噪点（`mix-blend-mode: overlay`、`opacity: var(--glass-noise-opacity)`）；`.editor-content` / `.editor-writing-area` / `.editor-document-view` 全部透明，正文直接压在材质上。踩坑三处：①光晕先用左上 62% + 右下 48% 两个角部色块，出现「侧栏蓝、正文白」的左右割裂，改为只沿竖直方向变化的 `linear-gradient(180deg, accent 20% → 5% @40% → 10%)`，同一行左右像素完全同色（实测 y=800 行 x=6…1990 全部 239）；②壳层覆盖块写在了旧玻璃填充规则之前，级联后被压，侧栏卡计算值仍是 `white/0.62`，已把「三件套透明」合并进旧规则本身；③侧栏卡的 `::before` 顶部 sheen（`--glass-highlight` 白 50%→42% 透明）在同一张材质底上把卡顶提亮一档（实测 +18/255，到 y≈600 才消退），整窗材质下已 `display:none` 掉侧栏/标题栏/状态栏的 sheen 与噪点——三者共用 `.editor-body` 那一层，不再各自叠白纱与颗粒。四个滑杆在正文区实测均有响应（浓度 45→95 正文均值 +10、模糊 12→0 −2、饱和度 ×2 −4、噪点 8% −2），侧栏与正文响应量一致。测试 300 全绿、构建通过 |
+| 收起侧栏后标题栏与红绿灯对齐（0.1.4） | 已落 | 收起侧栏时 `.editor-sidebar-panel` 退场，`.editor-body` 的 8px 外围留白随之丢失，标题栏直接贴到窗口顶边（`y=0`、行心 22），而原生红绿灯的行心在 28.75（窗口顶 22 + 半径 7 再减半）——两者错开约 7px，折叠图标看起来比三颗灯高一截。修法：`#editor-view .editor-body:has(.editor-sidebar-panel.collapsed)` 补回 `padding-top: 8px`，标题栏落回 8~52，行心 30，与红灯同一条水平线；展开态（卡片 8px 起、40px 标题区）不受影响。实机实测：红绿灯行心 28.75、折叠图标 29.75、文件名 30.0，全在 1.25px 以内。测试 300 全绿、构建通过 |
+| 设置界面也随材质走（0.1.4） | 已落 | 设置页此前是整窗实色（标题栏 / 正文 / 左导航各有底色），材质滑杆对它零影响。做法是把材质底抽成变量 `:root --material-wash`（`linear-gradient(180deg, accent 20% → 5% @40% → 10%)` + `58deg` 细斜纹），编辑器 `.editor-body::before` 与 `.settings-workspace:not(.settings-embedded)::before` 共用同一张，`::after` 噪点同步加设置页选择器；再把 `.settings-titlebar / .settings-body / .settings-sidebar / .settings-content / .settings-nav` 统一 `background:transparent; backdrop-filter:none`，并 `display:none` 掉标题栏的 sheen 与噪点（与编辑器壳层同一口径：一层材质、不叠白纱）。保留实色的只有真控件——左导航选中胶囊、`select`、文本框、滑杆轨道、材质页预览卡——保证可读。因为材质底色取自 `--accent`，换主题时设置页与编辑器同步变色，不会出现「编辑器暖棕、设置页蓝」的错位。dev server 实测：模糊 0↔40 在设置页有 18195 个采样点差异（max Δ204），整页（标题栏/分类列/内容列）同色响应。测试 300 全绿、构建通过 |
+| 设置改成独立窗口（0.1.4） | 已落 | 设置不再顶掉主窗口的正文：新增 Rust 命令 `window_open_settings`（`src-tauri/src/commands/window.rs`），用 `WebviewWindowBuilder` 起一扇 `label=settings`、`index.html?settings=1`、初始 900×640（最小 720×520、可缩放）的窗口，标题栏沿用 Overlay + 隐藏标题，红绿灯套用与主窗口同一套 `traffic_lights` 偏移（DX12/DY13 + resize/激活重放 + 220/700ms 兜底）。同一时刻只允许一扇：已存在则 `unminimize` + `show` + `set_focus`，不重复开。几何信息存 `settingsBounds` 的邻居键 `settingsWindowBounds`（`宽,高,左,上`），`CloseRequested` 时写回，下次原地重开——与主窗口的 `windowSize` 分开存，两者尺寸语义不同。前端：主窗口的三个入口（侧栏「设置」按钮、`Cmd+,`、命令面板 `view.settings`）统一走 `openSettingsWindow()`，原生窗口不可用时（浏览器 / dev server）退回原来的整窗口内嵌设置；`?settings=1` 的窗口只渲染设置，`openSettingsModal({ standalone: true })` 里的 ✕ / Esc 改走 `window_confirm_close`（JS 的 `window.close()` 缺 window 权限，静默失败），只关这一扇、主窗口不动。独立窗口是另一套 webview，不会继承主窗口的主题/材质/字号：进设置前先 `applySettings(await loadSettings())` 自己应用一遍，改完再用 `settings:changed` 广播（`platform.emitEvent`，150ms 去抖），主窗口收到后重新 `loadSettings()` + `applySettings()`，主题/材质/字体/语言都跟着变。`.settings-titlebar` 补进 `platform.js` 的拖拽区域，独立窗口靠标题条拖动。权限：`capabilities/default.json` 的 windows 加 `settings`。实机验证：点侧栏「设置」起 900×640「设置」窗口，✕ 关掉后主窗口仍在、进程不退；关窗再开回到上次的 (830,210) 位置。测试 300 全绿、构建通过 |
+| 窄窗布局回归 + 左侧面板浮起（0.1.4） | 已落 | ①窗口拖到 820pt 以下时整条壳层错位的根因是 `@media (max-width: 820px)` 里把侧栏改成 `position: absolute` 浮在正文上（还隐藏了 resizer）：侧栏一旦脱离文档流，右侧标题栏就从 x=0 起排、折叠按钮直接压在红绿灯上，正文列也从 x=0 开始排布，被浮起的侧栏盖掉半行字。该块整体退役，窄窗改为侧栏保持占位、正文列自己收窄，只把正文内边距从 48 收到 24（追加在文件末尾的 `#editor-view .editor-content` 覆盖，否则被源顺序在后的 ID 级规则压住）、标题栏列间距 12→8；②左侧面板补阴影，从「只往下走的一层薄影」改成三层 `0 1px 2px .08 / 0 8px 26px -6px .22 / 0 26px 56px -20px .34`，实测卡右缘压暗 −38/255、约 22pt 内渐隐回底色，卡片有浮起感但 8px 缝隙里仍不出现灰带硬边。dev 700/760/1010 与实机 700/760/1120 逐档截图复核，红绿灯与折叠按钮、正文列均无重叠。测试 300 全绿、构建通过 |
